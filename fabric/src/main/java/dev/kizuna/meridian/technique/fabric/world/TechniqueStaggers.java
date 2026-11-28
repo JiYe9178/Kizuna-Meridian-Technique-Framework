@@ -18,9 +18,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** 服务端僵直判定的世界表现：受击和倒地的临时移动减速，以及给本人和观察者的剩余时长副本。 */
 public final class TechniqueStaggers {
+    private static final Logger LOGGER = LoggerFactory.getLogger("meridian_technique_stagger");
     private static final int MAX_PACKET_BYTES = 64;
     public static final ProtobufChannel CHANNEL =
             new ProtobufChannel(Identifier.fromNamespaceAndPath("meridian_technique", "stagger"), MAX_PACKET_BYTES);
@@ -39,6 +42,8 @@ public final class TechniqueStaggers {
 
     private static void apply(MinecraftServer server, TechniqueService.StaggerChanged event) {
         // 实体已不在任何已加载世界时没有表现可撤销，临时修饰也不会写入存档。
+        LOGGER.debug("stagger event entity={} kind={} remaining={} movement={}", event.entityUuid(),
+                event.kind(), event.remainingMillis(), event.movementMultiplier());
         LivingEntity entity = find(server, event.entityUuid());
         if (entity == null) {
             return;

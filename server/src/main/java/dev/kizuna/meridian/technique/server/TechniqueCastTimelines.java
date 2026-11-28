@@ -31,6 +31,10 @@ public final class TechniqueCastTimelines {
                 .setCastId(active.getRequest().getCastId())
                 .setElapsedMillis(nowMillis - started)
                 .setWarmupEndMillis(active.getWarmupEndMillis() - started);
+        Optional<TechniqueDefinition> definition = registry.find(technique);
+        definition.filter(TechniqueDefinition::hasPresentation)
+                .filter(found -> found.getPresentation().hasFeel())
+                .ifPresent(found -> status.setFeel(found.getPresentation().getFeel()));
         if (TechniqueSustained.unknownEnd(active)) {
             return status.setEndTimesUnknown(true /* endTimesUnknown */);
         }
@@ -39,7 +43,6 @@ public final class TechniqueCastTimelines {
         if (active.hasSustained()) {
             return status.setFreeMillis(active.getRecoveryEndMillis() - started);
         }
-        Optional<TechniqueDefinition> definition = registry.find(technique);
         definition.ifPresent(found -> hits(found, active, status));
         // 收招段从哪一刻开始；目录里没有这一式时写成收势结束，等于不能提前。
         status.setFreeMillis(TechniqueFollowUps.windDownStart(active, definition)

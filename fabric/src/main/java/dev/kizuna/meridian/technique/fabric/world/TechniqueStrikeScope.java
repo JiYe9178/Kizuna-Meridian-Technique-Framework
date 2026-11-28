@@ -49,4 +49,9 @@ public final class TechniqueStrikeScope {
         }
         return Optional.empty();
     }
+
+    public static Optional<Strike> current() {
+        // 连招确认在主击作用域内触发时读取同一份式型提示，不重新查询目录。
+        return current.isBound() ? Optional.of(current.get()) : Optional.empty();
+    }
 }

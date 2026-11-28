@@ -6,6 +6,7 @@ import dev.kizuna.meridian.technique.fabric.testing.RecordingConnection;
 import dev.kizuna.meridian.technique.fabric.testing.TestPlayers;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.HitFeel;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.HitTier;
+import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.BlockedAttackSource;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -74,6 +75,34 @@ public final class TechniqueHitFeelGameTest {
             }
             context.succeed();
         });
+    }
+
+    @GameTest(maxTicks = DEFAULT_TIMEOUT)
+    public void blockedHitsCarryGuardAndShieldMarkers(GameTestHelper context) {
+        // 两种完全挡住的攻击都只发手感标记，不伪造伤害档位或粒子。
+        var level = context.getLevel();
+        var attacker = context.spawn(EntityTypes.IRON_GOLEM, 1, 1, 1);
+        attacker.setNoAi(true /* aiDisabled */);
+        ServerPlayer watcher = TestPlayers.detached(level, "blocked_hit_feel_watch");
+        var connection = new RecordingConnection(List.of(TechniqueHitFeel.CHANNEL.type().id()));
+        TestPlayers.logIn(watcher, connection);
+        var target = watcher;
+        watcher.setGameMode(GameType.SPECTATOR);
+        attacker.setPos(target.position().add(0, 0, ATTACKER_DISTANCE));
+        TechniqueHitFeel.blocked(target, attacker, level.damageSources().mobAttack(attacker),
+                BlockedAttackSource.GUARD);
+        TechniqueHitFeel.blocked(target, attacker, level.damageSources().mobAttack(attacker),
+                BlockedAttackSource.SHIELD);
+        List<HitFeel> hits = hits(connection);
+        context.assertTrue(hits.size() == 2, "两次被挡都应发提示：" + hits);
+        context.assertTrue(hits.stream().allMatch(HitFeel::getBlocked), "被挡标记缺失：" + hits);
+        context.assertTrue(hits.get(0).getBlockedSource() == BlockedAttackSource.GUARD
+                && hits.get(1).getBlockedSource() == BlockedAttackSource.SHIELD,
+                "被挡来源顺序不对：" + hits);
+        context.assertTrue(hits.stream().allMatch(hit -> hit.getTier() == HitTier.LIGHT),
+                "被挡不应冒充破架：" + hits);
+        connection.disconnectFromClient();
+        context.succeed();
     }
 
     private static void strike(LivingEntity target, DamageSource source, float amount) {

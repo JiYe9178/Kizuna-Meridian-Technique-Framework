@@ -330,6 +330,7 @@ public final class TechniqueScheduler {
 
     private static EffectIntent.Builder intentHeader(EffectContext context) {
         // 目标和输入方向沿用起手请求；宿主决定实体朝向和实际世界变化。
+        TechniqueDefinition definition = context.definition();
         ActiveCast active = context.active();
         EffectIntent.Builder intent = EffectIntent.newBuilder()
                 .setCastId(active.getRequest().getCastId())
@@ -339,6 +340,9 @@ public final class TechniqueScheduler {
                 .setScheduledMillis(addTime(active.getStartedMillis(), context.scheduledOffset()))
                 .setSelectedHand(active.getSelectedHand())
                 .setDirection(active.getRequest().getDirection());
+        if (definition.getPresentation().hasFeel()) {
+            intent.setFeel(definition.getPresentation().getFeel());
+        }
         if (active.hasLockTarget()) {
             intent.setLockTarget(active.getLockTarget());
         }

@@ -4,8 +4,10 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueHitFeel;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.HitFeel;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.HitTier;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -13,6 +15,8 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -41,6 +45,8 @@ public final class TechniqueHitFeelClient {
     private static final double SIDE_JITTER = 0.14;
     private static final double UP_SPEED = 0.05;
     private static final double UP_JITTER = 0.2;
+    private static final float SPECIAL_SOUND_VOLUME = 0.9f;
+    private static final int FLASH_COLOR = 0xFFFFFF;
     private static TechniqueFeelSettings settings;
 
     private TechniqueHitFeelClient() {
@@ -50,19 +56,37 @@ public final class TechniqueHitFeelClient {
     public static void initialize() {
         // 进世界时读一次配置；收包回调已在客户端主线程上。
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> settings = TechniqueFeelSettings.load());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != null && !client.isPaused()) {
+                TechniqueImpactFeel.tick();
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(TechniqueHitFeel.CHANNEL.type(), (payload, context) -> {
             try {
-                show(HitFeel.parseFrom(payload.bytes()));
+                HitFeel hit = HitFeel.parseFrom(payload.bytes());
+                if (settings != null) {
+                    TechniqueImpactFeel.hit(hit, settings);
+                }
+                show(hit);
+                playSpecialSound(hit);
             } catch (InvalidProtocolBufferException invalid) {
                 throw new IllegalArgumentException("打击提示消息非法", invalid);
             }
         });
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("meridian_technique", "impact_flash"),
+                (graphics, deltaTracker) -> {
+                    float partial = deltaTracker.getGameTimeDeltaPartialTick(false /* runsNormally */);
+                    float alpha = TechniqueImpactFeel.flashAlpha(partial);
+                    if (alpha > 0) {
+                        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), argb(alpha));
+                    }
+                });
     }
 
     private static void show(HitFeel hit) {
         ClientLevel level = Minecraft.getInstance().level;
         boolean enabled = settings != null && settings.hitParticles();
-        if (level == null || !enabled || hit.getTier() == HitTier.HIT_TIER_UNSPECIFIED) {
+        if (level == null || !enabled || hit.getBlocked() || hit.getTier() == HitTier.HIT_TIER_UNSPECIFIED) {
             return;
         }
         Entity target = level.getEntity(hit.getTargetEntityId());
@@ -127,5 +151,31 @@ public final class TechniqueHitFeelClient {
     private static TagKey<EntityType<?>> tag(String name) {
         Identifier id = Identifier.fromNamespaceAndPath("meridian_technique", "feel/" + name);
         return TagKey.create(Registries.ENTITY_TYPE, id);
+    }
+
+    private static void playSpecialSound(HitFeel hit) {
+        // 被挡和破架的两种重音只在目录声明了音效组时播放。
+        // 普通命中仍由目标锚点声音负责。
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || hit.getFeel().getSoundGroup().isEmpty()) {
+            return;
+        }
+        String suffix;
+        if (hit.getBlocked()) {
+            suffix = "_blocked";
+        } else if (hit.getTier() == HitTier.BREAK) {
+            suffix = "_break";
+        } else {
+            return;
+        }
+        Identifier id = Identifier.parse(hit.getFeel().getSoundGroup() + suffix);
+        client.level.playLocalSound(hit.getX(), hit.getY(), hit.getZ(),
+                SoundEvent.createVariableRangeEvent(id), SoundSource.PLAYERS,
+                SPECIAL_SOUND_VOLUME, 1, false /* distanceDelay */);
+    }
+
+    private static int argb(float alpha) {
+        int opacity = Math.round(Math.clamp(alpha, 0, 1) * 255);
+        return (opacity << 24) | FLASH_COLOR;
     }
 }

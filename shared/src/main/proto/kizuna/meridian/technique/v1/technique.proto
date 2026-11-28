@@ -411,6 +411,7 @@ message CastStatus {
   TechniqueFailure rejected_failure = 11;
   int64 free_millis = 12; // 收招段从这一刻开始：效果都出完了，这以后按别的式直接起手，不用等收势走完
   bool end_times_unknown = 13; // true 时 active_end、recovery_end、free 为 0 且无时间含义，客户端不得据此过期
+  FeelHint feel = 14; // 当前式的可选客户端手感提示。
 }
 message FollowUpHint {
   string technique_id = 1;
@@ -428,6 +429,9 @@ message HitFeel {
   double direction_x = 6;
   double direction_z = 7;
   HitTier tier = 8;
+  bool blocked = 9; // 这一击被盾或守式完全接住；不产生伤害粒子。
+  BlockedAttackSource blocked_source = 10;
+  FeelHint feel = 11;
 }
 // 打得多重：按这一下掉的血占目标血量上限的比例分档，打死算最重一档。
 enum HitTier {
@@ -447,6 +451,15 @@ message PresentationEffect {
   string id = 1;
   PresentationDuration duration = 2;
   int64 start_millis = 3; // 剪辑起播毫秒，缺省为 0
+  FeelHint feel = 4; // 可选的客户端手感提示；缺省保持原有表现。
+}
+// 一式的最小手感提示。数值只用于客户端演出，不参与服务端判定。
+message FeelHint {
+  int32 hit_pause_ticks = 1; // 命中后本地动画暂停的刻数，0 表示不暂停。
+  float shake_strength = 2; // 镜头震动相对档位强度，0 表示使用默认值。
+  float view_punch_ratio = 3; // 视角收窄比例，0 表示使用默认值。
+  string sound_group = 4; // 分层音效组的命名空间 ID。
+  uint32 trail_color = 5; // RGB 颜色，0 表示默认白色。
 }
 enum StrikeShape {
   STRIKE_SHAPE_UNSPECIFIED = 0;
@@ -876,6 +889,7 @@ message Presentation {
   string particle_id = 3;
   string sound_id = 4; // 已废弃，必须为空；声音改用 TechniqueEffect.sound
   string display_name = 5; // 无语言条目时使用的式名，不使用资源 ID 作为名称
+  FeelHint feel = 6; // 可选的客户端手感提示。
 }
 message AiHints {
   Quantity minimum_distance = 1; // m，[0, 1024]
@@ -1064,6 +1078,7 @@ message EffectIntent {
   int64 scheduled_millis = 6; // 权威身体时钟；迟到 tick 不改变原生效时刻
   optional bool lock_target = 7;
   TechniqueReference technique = 8; // 调度器填本次施放的精确式，宿主报打中用；旧存档里的清理意图可缺省
+  FeelHint feel = 9; // 与本次世界效果关联的式型手感提示。
   oneof operation {
     Impulse impulse = 10;
     PresentationIntent presentation = 11;

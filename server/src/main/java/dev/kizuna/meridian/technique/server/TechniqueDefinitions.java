@@ -19,6 +19,9 @@ final class TechniqueDefinitions {
     private static final int MIN_CURVE_POINTS = 2;
     private static final int MAX_CURVE_POINTS = 16;
     private static final int MAX_SUPPORT_ORDER = 100;
+    private static final int MAX_FEEL_PAUSE_TICKS = 4;
+    private static final int MAX_FEEL_COLOR = 0xFFFFFF;
+    private static final float MAX_FEEL_SCALE = 8;
     private static final Map<AiRole, Category> SUPPORT_CATEGORIES = Map.of(
             AiRole.AI_ROLE_PREPARE, Category.BUFF,
             AiRole.AI_ROLE_RECOVER, Category.RECOVERY);
@@ -401,6 +404,7 @@ final class TechniqueDefinitions {
                 || presentation.getDuration() == PresentationDuration.UNRECOGNIZED) {
             throw TechniqueErrors.invalid("effect.presentation.duration", "未知表现持续规则");
         }
+        validateFeel(presentation.getFeel(), "effect.presentation.feel");
     }
 
     private static void validateOrganRefine(Map<String, TechniqueSlot> slots, TechniqueEffect effect,
@@ -711,6 +715,29 @@ final class TechniqueDefinitions {
         }
         if (presentation.getDescription().length() > MAX_DESCRIPTION) {
             throw TechniqueErrors.invalid("presentation.description", "说明长度超限");
+        }
+        validateFeel(presentation.getFeel(), "presentation.feel");
+    }
+
+    private static void validateFeel(FeelHint feel, String path) {
+        // 手感提示只允许有限的客户端演出参数，目录错误不能拖到收包时才暴露。
+        if (feel.getHitPauseTicks() < 0 || feel.getHitPauseTicks() > MAX_FEEL_PAUSE_TICKS) {
+            throw TechniqueErrors.invalid(path + ".hit_pause_ticks", "顿帧刻数必须在 0 到 "
+                    + MAX_FEEL_PAUSE_TICKS + " 之间");
+        }
+        if (!Float.isFinite(feel.getShakeStrength()) || feel.getShakeStrength() < 0
+                || feel.getShakeStrength() > MAX_FEEL_SCALE) {
+            throw TechniqueErrors.invalid(path + ".shake_strength", "震动强度超出范围");
+        }
+        if (!Float.isFinite(feel.getViewPunchRatio()) || feel.getViewPunchRatio() < 0
+                || feel.getViewPunchRatio() > 1) {
+            throw TechniqueErrors.invalid(path + ".view_punch_ratio", "视角变化必须在 0 到 1 之间");
+        }
+        if (!feel.getSoundGroup().isEmpty()) {
+            id(feel.getSoundGroup(), path + ".sound_group");
+        }
+        if (feel.getTrailColor() > MAX_FEEL_COLOR) {
+            throw TechniqueErrors.invalid(path + ".trail_color", "拖尾颜色必须是 RGB");
         }
     }
 
