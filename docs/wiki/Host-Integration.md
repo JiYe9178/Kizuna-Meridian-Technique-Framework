@@ -538,9 +538,13 @@ Fabric 的 `dev.kizuna.meridian.technique.fabric.world` 提供上述世界操作
 - 吸附范围比本击扇形宽 `aim_assist_extra_angle_degrees`（缺省 15°），比判定距离远 `aim_assist_extra_distance_meters`（缺省 0.75 米），写在 `config/meridian-technique-feel.toml`。
 - 一击只吸一个；要看得见（视线检查）；施放时选中的目标（效果的 `target_id`）在范围里就打它，没有就取离准星最近的。
 - 「钉住目标」的打击照旧按钉住的人打，不吸。
-- 偏好按玩家记在服务端，缺省开：`TechniqueAimAssist.prefer(玩家 UUID, ON/OFF)`；临时可用 `/meridian technique aim_assist on|off`。
+- 偏好按玩家记在服务端，缺省开：`TechniqueAimAssist.prefer(玩家 UUID, ON/OFF)`；也可用 `/meridian technique aim_assist on|off`。
   - 关掉以后和不加辅助完全一样。
-  - 断线后回到缺省；客户端设置页接上以后由它同步。
+  - 断线后回到缺省。客户端的偏好记在 `config/meridian-technique-feel.toml` 的 `aim_assist`（缺省开），
+    `TechniqueAimAssistClient` 在进世界时和设置页保存时经 `meridian_technique:aim_assist`（`TechniqueAimAssistNetworking`，
+    只有一个布尔）发给服务端，服务端只改发包那个人自己的偏好。中央设置的功法手感页有这个开关。
+- 这份文件客户端、服务端都读。客户端保存（设置页、`/meridian combat feel`）只改自己那几项的行，输入缓冲、辅助瞄准放宽数值和注释原样留着；
+  原来整份重写，单机里每保存一次就把服务端那几项冲回默认。
 - NPC 不吸附。
 - 拳脚的式由宿主自己选目标，按原规则没打到人时调用 `TechniqueAimAssist.pick(actor, zone, eligible)`，人体附属的拳脚已接。
 

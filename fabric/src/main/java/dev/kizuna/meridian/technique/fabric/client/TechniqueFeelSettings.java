@@ -1,20 +1,17 @@
 package dev.kizuna.meridian.technique.fabric.client;
 
-import net.fabricmc.loader.api.FabricLoader;
 import org.tomlj.Toml;
 import org.tomlj.TomlParseResult;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** 本机的打击反馈开关，读 config/meridian-technique-feel.toml。
  * 文件不在就写一份默认的，只影响自己看到的画面。
  */
 public record TechniqueFeelSettings(boolean hitParticles, boolean blood, boolean cameraShake, boolean viewPunch,
                                     boolean slowMotion, boolean flash) {
-    private static final String FILE = "meridian-technique-feel.toml";
-    private static final String DEFAULTS = """
+    private static final String FILE = TechniqueFeelFile.NAME;
+    static final String DEFAULTS = """
             # 打击反馈（只影响你自己的画面，改完重进世界生效）
 
             # 打中时要不要出粒子。
@@ -38,19 +35,13 @@ public record TechniqueFeelSettings(boolean hitParticles, boolean blood, boolean
             # 输入缓冲（毫秒，服务端读；单机就是这份文件）。
             # 招式按早了一点，替你记这么久，到能出手时自己放出来。0 是关掉。
             input_buffer_millis = 400
+
+            # 辅助瞄准：一击按原规则没打到人时，把准星附近的一个人吸过来。进世界时发给服务端。
+            aim_assist = true
             """;
 
     public static TechniqueFeelSettings load() {
-        Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE);
-        try {
-            if (Files.notExists(path)) {
-                Files.createDirectories(path.getParent());
-                Files.writeString(path, DEFAULTS);
-            }
-            return parse(Files.readString(path));
-        } catch (IOException failure) {
-            throw new UncheckedIOException("读不了打击反馈配置 " + path, failure);
-        }
+        return parse(TechniqueFeelFile.read(DEFAULTS));
     }
 
     public static TechniqueFeelSettings parse(String text) {
@@ -71,24 +62,20 @@ public record TechniqueFeelSettings(boolean hitParticles, boolean blood, boolean
     }
 
     public static void save(TechniqueFeelSettings settings) {
-        // 设置页只改这六个客户端开关，服务端读取的输入缓冲保持现有默认值。
-        Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE);
-        try {
-            Files.createDirectories(path.getParent());
-            Files.writeString(path, encode(settings));
-        } catch (IOException failure) {
-            throw new UncheckedIOException("写不了打击反馈配置 " + path, failure);
-        }
+        // 只改这六个客户端开关所在的行：服务端读的输入缓冲、辅助瞄准放宽数值、辅助瞄准偏好和注释原样留着。
+        // 原来整份重写，单机里每保存一次就把服务端那几项冲回默认。
+        TechniqueFeelFile.write(values(settings), DEFAULTS);
     }
 
-    private static String encode(TechniqueFeelSettings settings) {
-        // 使用稳定键序，便于用户手动检查和版本间迁移。
-        return "hit_particles = " + settings.hitParticles() + "\n"
-                + "blood = " + settings.blood() + "\n"
-                + "camera_shake = " + settings.cameraShake() + "\n"
-                + "view_punch = " + settings.viewPunch() + "\n"
-                + "slow_motion = " + settings.slowMotion() + "\n"
-                + "flash = " + settings.flash() + "\n"
-                + "input_buffer_millis = 400\n";
+    static Map<String, String> values(TechniqueFeelSettings settings) {
+        // 稳定键序：文件里缺这些键时按这个顺序接在末尾。
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("hit_particles", Boolean.toString(settings.hitParticles()));
+        values.put("blood", Boolean.toString(settings.blood()));
+        values.put("camera_shake", Boolean.toString(settings.cameraShake()));
+        values.put("view_punch", Boolean.toString(settings.viewPunch()));
+        values.put("slow_motion", Boolean.toString(settings.slowMotion()));
+        values.put("flash", Boolean.toString(settings.flash()));
+        return values;
     }
 }

@@ -3,6 +3,7 @@ package dev.kizuna.meridian.technique.fabric;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.kizuna.meridian.fabric.MeridianCommands;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueAimAssist;
+import dev.kizuna.meridian.technique.fabric.world.TechniqueAimAssistNetworking;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueLeapNetworking;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueSounds;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueCastStatusSync;
@@ -156,6 +157,7 @@ public final class TechniqueFabric implements ModInitializer {
         TechniqueHitFeel.initialize();
         TechniqueCastStatusSync.CHANNEL.registerClientbound();
         TechniqueScrollNetworking.initialize();
+        TechniqueAimAssistNetworking.initialize();
         ServerLifecycleEvents.SERVER_STARTED.register(this::start);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> stop());
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
