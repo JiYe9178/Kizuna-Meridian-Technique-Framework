@@ -1,0 +1,426 @@
+# 式型表（手写部分）。式型同时是数值分布、默认选式和动作族的主键，规划 39 第一节。
+#
+# 这里只写人定的东西：每个式型有哪些成员、对应哪个动作族、样本不足时借谁的数值、该选和不该选的情境。
+# 数值带和默认 ai_hints 由 scripts/form_types.py 从目录回归出来，写进 form_type_defaults.toml，不在这里手填。
+#
+# 字段：
+#   name        中文式型名
+#   families    { 兵器族 = 族内动作 }，兵器族取规划 39 §3.1 的族表：单手快兵、重兵、拳掌、腿、守、弓弩；
+#               不出动作的式型写空表
+#   borrow      { 节奏档 = 式型 ID }，本式型在该档样本不足两式时借哪个式型的中心
+#   members     目录里的式 ID（不带版本）
+#   note        归类理由和成员间的差别
+#   proposed_ai_hints  成员都没有 ai_hints 时的建议默认值（字段路径 = 值，照 proto AiHints）；有成员带提示时以回归的共同部分为准。
+#               距离取成员打击距离里最短的，满足规划 39 L3「提示距离不超过打击距离」；0.0001 是现有目录「几乎不选」的写法。
+#   situations  给 F5 情境表用：select 是该选的情境，avoid 是不该选的情境，每条情境是一组键值，同时满足才算命中。
+#               键：distance = [下限, 上限]（米）；target_guarding、target_shielded、surrounded、target_behind、
+#               target_airborne、target_downed、target_casting、target_armored、target_moving、under_attack、
+#               self_pursued、self_approached、follow_up_window、in_combat 取布尔；qi_ratio_min 取 0–1。
+
+schema = 1
+
+# ── 单手快兵 ─────────────────────────────────────────────
+
+[types.thrust]
+name = "直刺"
+families = { "单手快兵" = "直刺" }
+members = ["meridian_story:wind_thrust", "meridian_story:held_thrust"]
+note = "剑尖直线送出、单目标。顿剑直刺起手长一倍、倍率高一倍，是同型里的重手。"
+[types.thrust.proposed_ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.4
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 0.0001
+[types.thrust.situations]
+select = [{ distance = [1.5, 3.0], target_guarding = false }]
+avoid = [{ target_guarding = true }, { surrounded = true }]
+
+[types.shield_thrust]
+name = "绕刺"
+families = { "单手快兵" = "直刺" }
+borrow = { "快兵" = "thrust" }
+members = ["meridian_piglin_sword:wind_around"]
+note = "剑尖顺盾边绕入再刺。动作和数值同直刺，但对方持守时反而该选，所以单列。"
+[types.shield_thrust.proposed_ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 3.0
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 10.0
+[types.shield_thrust.situations]
+select = [{ distance = [1.5, 3.0], target_shielded = true }, { distance = [1.5, 3.0], target_guarding = true }]
+avoid = [{ surrounded = true }]
+
+[types.quiver_thrust]
+name = "抖刺"
+families = { "单手快兵" = "抖刺" }
+borrow = { "快兵" = "thrust" }
+members = ["meridian_piglin_sword:quiver"]
+note = "腕抖连点三下，每下独立一击。多拍短持段，适合打断对方起手。"
+[types.quiver_thrust.proposed_ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 3.0
+"category_weight" = 1.0
+"combat.target_casting_weight" = 4.0
+"combat.target_shielding_weight" = 0.0001
+[types.quiver_thrust.situations]
+select = [{ distance = [1.5, 3.0], target_casting = true }, { distance = [1.5, 3.0], target_guarding = false }]
+avoid = [{ target_guarding = true }]
+
+[types.rising_cut]
+name = "上撩"
+families = { "单手快兵" = "上撩", "拳掌" = "托举" }
+borrow = { "重兵" = "heavy_cleave" }
+members = ["meridian_story:moon_lift", "meridian_story:back_lift", "meridian_villager:golem_lift"]
+note = "自下而上的近身弧线。月弧轻撩扫两人；撤步回撩边退边撩，带位移；撩天是拳掌版的托举，重兵档。"
+[types.rising_cut.situations]
+select = [{ distance = [0.0, 2.0], self_approached = true }, { distance = [0.0, 2.0], surrounded = true }]
+avoid = [{ distance = [2.5, 1024.0] }]
+
+[types.diagonal_cut]
+name = "斜劈"
+families = { "单手快兵" = "斜劈" }
+borrow = { "快兵" = "return_cut" }
+members = ["meridian_story:cloud_cleaver"]
+note = "斜向下的单劈，起手比直刺长，倍率稍高。"
+[types.diagonal_cut.proposed_ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.4
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 0.0001
+"combat.maximum_warmup_under_attack_millis" = 300
+[types.diagonal_cut.situations]
+select = [{ distance = [1.0, 2.5], target_guarding = false }]
+avoid = [{ target_guarding = true }, { under_attack = true }]
+
+[types.return_cut]
+name = "回身"
+families = { "单手快兵" = "回身" }
+members = ["meridian_story:shadow_return", "meridian_piglin_sword:spring_back"]
+note = "剑从另一侧回到正前：旋影回剑转身回斩，弹是被挡后借劲从另一侧弹回。都适合接在前一式后面。"
+[types.return_cut.proposed_ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.2
+"category_weight" = 1.0
+[types.return_cut.situations]
+select = [{ follow_up_window = true, distance = [0.0, 2.5] }, { target_guarding = true, distance = [0.0, 2.5] }]
+avoid = [{ distance = [3.0, 1024.0] }]
+
+[types.double_cut]
+name = "两拍连击"
+families = { "单手快兵" = "两拍连击" }
+borrow = { "快兵" = "return_cut" }
+members = ["meridian_story:twin_pearls"]
+note = "两拍同目标，持段比单劈长，挨打时容易被打断。"
+[types.double_cut.proposed_ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.3
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 0.0001
+"combat.maximum_warmup_under_attack_millis" = 300
+[types.double_cut.situations]
+select = [{ distance = [1.0, 2.5], target_guarding = false, under_attack = false }]
+avoid = [{ under_attack = true }, { target_guarding = true }]
+
+[types.weapon_bind]
+name = "缠兵"
+families = { "单手快兵" = "缠" }
+members = ["meridian_piglin_sword:coil"]
+note = "剑身盘住对方持兵前臂，持续割伤。长控制，冷却十八秒，独此一式，不借别的式型。"
+[types.weapon_bind.situations]
+select = [{ distance = [1.0, 3.0], target_guarding = false, surrounded = false }]
+avoid = [{ surrounded = true }]
+
+# ── 重兵、拳掌、腿 ───────────────────────────────────────
+
+[types.opener]
+name = "起手快打"
+families = { "重兵" = "连环", "腿" = "弹", "拳掌" = "直拳" }
+members = ["meridian_door_breaker:knock", "meridian_peddler:snap_kick", "meridian_villager:crushing_fist"]
+note = "各书的入门式：冷却一秒、倍率 1.2–1.5，开局和空档里反复用。叩门是三拍轻击，弹腿、崩拳是单击。"
+[types.opener.situations]
+select = [{ distance = [0.0, 3.0] }]
+avoid = [{ distance = [3.5, 1024.0] }]
+
+[types.heavy_cleave]
+name = "重劈"
+families = { "重兵" = "重劈", "腿" = "蹬" }
+members = ["meridian_door_breaker:cleave", "meridian_peddler:axe_kick"]
+note = "自上而下的单目标重击，起手 1.6–2.5 秒。下劈是腿法里的劈腿，腿族暂无劈，先挂在蹬下。"
+[types.heavy_cleave.situations]
+select = [{ distance = [0.0, 3.0], under_attack = false, target_moving = false }]
+avoid = [{ under_attack = true }, { distance = [2.5, 1024.0], target_moving = true }]
+
+[types.roundhouse]
+name = "回旋"
+families = { "腿" = "回旋" }
+borrow = { "重兵" = "heavy_cleave" }
+members = ["meridian_peddler:roundhouse"]
+note = "横向回旋踢，单目标。"
+[types.roundhouse.situations]
+select = [{ distance = [1.5, 3.0] }]
+avoid = [{ surrounded = true }, { target_behind = true }]
+
+[types.push_kick]
+name = "蹬"
+families = { "腿" = "蹬" }
+borrow = { "重兵" = "heavy_cleave" }
+members = ["meridian_peddler:push_kick"]
+note = "正面蹬开，距离 3.5 米，偏用来推开贴近的人。"
+[types.push_kick.situations]
+select = [{ distance = [1.5, 3.5], self_approached = true }]
+avoid = [{ target_behind = true }]
+
+[types.ram]
+name = "冲撞"
+families = { "重兵" = "冲撞", "腿" = "飞踢" }
+members = ["meridian_door_breaker:ram", "meridian_door_breaker:close", "meridian_peddler:flying_kick"]
+note = "带冲量的踏步冲：撞门、掩门肩撞，飞踹腾空前踹。用来拉近或追打逃跑的人。"
+[types.ram.situations]
+select = [{ distance = [2.0, 8.0] }, { self_pursued = false, target_moving = true }]
+avoid = [{ surrounded = true }]
+
+[types.hook]
+name = "钩拉"
+families = { "重兵" = "钩拉" }
+borrow = { "重兵" = "heavy_cleave" }
+members = ["meridian_door_breaker:hook"]
+note = "斧钩拉盾，破盾式。"
+[types.hook.situations]
+select = [{ distance = [0.0, 3.0], target_shielded = true }]
+avoid = [{ target_shielded = false, target_guarding = false }]
+
+[types.sweep]
+name = "横扫"
+families = { "重兵" = "横扫", "腿" = "扫" }
+members = ["meridian_door_breaker:sweep", "meridian_peddler:ground_sweep"]
+note = "水平横扫，目标上限五人，被围时用。"
+[types.sweep.situations]
+select = [{ distance = [0.0, 3.0], surrounded = true }]
+avoid = [{ surrounded = false, distance = [2.5, 1024.0] }]
+
+[types.back_kick]
+name = "后蹬"
+families = { "腿" = "蹬" }
+borrow = { "重兵" = "heavy_cleave" }
+members = ["meridian_peddler:mule_kick"]
+note = "向后尥蹶，两人。对方在身后或追着打时用。"
+[types.back_kick.situations]
+select = [{ target_behind = true }, { self_pursued = true, distance = [0.0, 3.5] }]
+avoid = [{ target_behind = false, self_pursued = false }]
+
+[types.combo]
+name = "连环"
+families = { "重兵" = "连环", "腿" = "弹" }
+members = ["meridian_door_breaker:chain", "meridian_peddler:triple_kick"]
+note = "三拍连打，持段长、总倍率高。"
+[types.combo.situations]
+select = [{ distance = [0.0, 3.0], target_guarding = false, under_attack = false }]
+avoid = [{ under_attack = true }, { target_guarding = true }]
+
+[types.finale]
+name = "终式"
+families = { "重兵" = "重劈", "腿" = "回旋" }
+members = ["meridian_door_breaker:finale", "meridian_peddler:whirlwind"]
+note = "整本书的收尾大招：六人、冷却十五秒、真元贵。"
+[types.finale.situations]
+select = [{ surrounded = true, qi_ratio_min = 0.5 }, { distance = [0.0, 3.5], qi_ratio_min = 0.5, under_attack = false }]
+avoid = [{ under_attack = true }, { qi_ratio_min = 0.0, surrounded = false }]
+
+[types.inch_power]
+name = "寸劲"
+families = { "拳掌" = "寸劲" }
+borrow = { "重兵" = "heavy_cleave" }
+members = ["meridian_villager:inch_power"]
+note = "贴身短打，距离 1.5 米，对重甲有加成。"
+[types.inch_power.situations]
+select = [{ distance = [0.0, 1.5], target_armored = true }, { distance = [0.0, 1.5] }]
+avoid = [{ distance = [2.0, 1024.0] }, { target_shielded = true }]
+
+[types.grapple]
+name = "擒摔"
+families = { "拳掌" = "擒" }
+members = ["meridian_villager:wrist_lock", "meridian_villager:shoulder_throw"]
+note = "贴身擒拿和摔：缠腕锁腕，背摔过肩。对方持盾时摔比打有用。"
+[types.grapple.situations]
+select = [{ distance = [0.0, 2.0], target_shielded = true }, { distance = [0.0, 2.0], surrounded = false }]
+avoid = [{ surrounded = true }]
+
+# ── 弓弩和投掷 ───────────────────────────────────────────
+
+[types.bow_melee]
+name = "弓梢"
+families = { "弓弩" = "弓梢" }
+members = ["meridian_wayfarer:bow_strike"]
+note = "近身用弓梢抽打并推开，给射击腾距离。"
+[types.bow_melee.situations]
+select = [{ distance = [0.0, 3.0], self_approached = true }]
+avoid = [{ distance = [4.0, 1024.0] }]
+
+[types.full_draw]
+name = "开弓"
+families = { "弓弩" = "开弓" }
+members = ["meridian_wayfarer:full_draw"]
+note = "满弓重射，起手三秒以上，远处站定用。"
+[types.full_draw.situations]
+select = [{ distance = [15.0, 128.0], under_attack = false }]
+avoid = [{ under_attack = true }, { distance = [0.0, 8.0] }]
+
+[types.rapid_shot]
+name = "连射"
+families = { "弓弩" = "连射" }
+members = ["meridian_wayfarer:pearls", "meridian_wayfarer:repeater"]
+note = "连珠箭和连弩，中远距离连发。"
+[types.rapid_shot.situations]
+select = [{ distance = [6.0, 90.0] }]
+avoid = [{ distance = [0.0, 4.0] }]
+
+[types.kneeling_shot]
+name = "跪射"
+families = { "弓弩" = "跪射" }
+members = ["meridian_wayfarer:kneeling"]
+note = "跪姿稳射，远处、没人追时用。"
+[types.kneeling_shot.situations]
+select = [{ distance = [15.0, 128.0], self_pursued = false }]
+avoid = [{ self_pursued = true }, { under_attack = true }]
+
+[types.volley]
+name = "覆盖射"
+families = { "弓弩" = "连射" }
+members = ["meridian_wayfarer:arrow_rain", "meridian_wayfarer:convergence"]
+note = "抛射覆盖一片，箭雨和天地同至。"
+[types.volley.situations]
+select = [{ distance = [8.0, 125.0] }]
+avoid = [{ distance = [0.0, 6.0] }]
+
+[types.spread_shot]
+name = "散射"
+families = { "弓弩" = "连射" }
+members = ["meridian_wayfarer:gale"]
+note = "横风：弩的近距散射，六米内。"
+[types.spread_shot.situations]
+select = [{ distance = [0.0, 6.0], self_approached = true }]
+avoid = [{ distance = [8.0, 1024.0] }]
+
+[types.retreat_shot]
+name = "回马射"
+families = { "弓弩" = "开弓" }
+members = ["meridian_wayfarer:parthian"]
+note = "边退边射，被追时用。"
+[types.retreat_shot.situations]
+select = [{ self_pursued = true }, { distance = [0.0, 6.0], self_approached = true }]
+avoid = [{ self_pursued = false, distance = [15.0, 1024.0] }]
+
+[types.lob]
+name = "掷物"
+families = {}
+members = ["meridian_witch:lob_seed"]
+note = "徒手抛物。巫药书走手写选式，冻结。"
+[types.lob.situations]
+select = [{ distance = [4.0, 16.0] }]
+avoid = [{ distance = [0.0, 2.0] }]
+
+# ── 守、位移 ─────────────────────────────────────────────
+
+[types.quick_parry]
+name = "短格"
+families = { "守" = "入架" }
+members = ["meridian_story:flash_parry"]
+note = "定时短格，持守一秒左右，对方起手或来袭时用。"
+[types.quick_parry.situations]
+select = [{ target_casting = true, distance = [0.0, 3.5] }, { under_attack = true }]
+avoid = [{ distance = [6.0, 1024.0] }]
+
+[types.held_guard]
+name = "持守格"
+families = { "守" = "保持" }
+members = ["meridian_basic_techniques:guard", "meridian_story:rival_guard"]
+note = "按住不放的持续守式，由大脑按境界档的起守概率显式起收，不进打击选式。"
+[types.held_guard.situations]
+select = [{ under_attack = true }]
+avoid = [{ under_attack = false, target_casting = false }]
+
+[types.side_step]
+name = "位移"
+families = { "腿" = "步法" }
+members = ["meridian_story:side_step"]
+note = "错步避锋：只有冲量的侧闪。腿族暂无步法，先挂在腿下。"
+[types.side_step.proposed_ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 3.5
+"category_weight" = 1.0
+"support.role" = "AI_ROLE_REPOSITION"
+[types.side_step.situations]
+select = [{ target_casting = true, distance = [0.0, 3.5] }, { under_attack = true }]
+avoid = [{ distance = [6.0, 1024.0] }]
+
+# ── 自身状态 ─────────────────────────────────────────────
+
+[types.infusion]
+name = "灌注"
+families = {}
+members = ["meridian_evoker:metal_edge", "meridian_evoker:earth_quake", "meridian_evoker:fire_burn",
+           "meridian_evoker:water_frost", "meridian_evoker:wood_thunder"]
+note = "五行灌注兵器，接敌前补放。"
+[types.infusion.situations]
+select = [{ distance = [8.0, 1024.0], in_combat = false }]
+avoid = [{ distance = [0.0, 6.0] }]
+
+[types.buff]
+name = "增益"
+families = {}
+members = ["meridian_basic_techniques:charge", "meridian_evoker:metal_arms", "meridian_evoker:earth_legs",
+           "meridian_evoker:fire_heart", "meridian_evoker:water_return", "meridian_evoker:wood_sinew",
+           "meridian_piglin_sword:molten_flow", "meridian_piglin:swallow_gold", "meridian_piglin:gilding",
+           "meridian_undead:bronze_hide", "meridian_piglin:gold_cast"]
+note = "给自身的长效状态，冷却十秒以上。铸金是站定的金身，持续五秒不能动，算防守型增益。"
+[types.buff.situations]
+select = [{ distance = [4.0, 24.0], in_combat = false }]
+avoid = [{ distance = [0.0, 3.0], under_attack = true }]
+
+[types.recover]
+name = "调息"
+families = {}
+members = ["meridian_basic_techniques:breath"]
+note = "远离威胁时恢复。"
+[types.recover.situations]
+select = [{ distance = [12.0, 1024.0] }]
+avoid = [{ distance = [0.0, 8.0] }]
+
+[types.mobility]
+name = "轻身"
+families = {}
+members = ["meridian_basic_techniques:light_step", "meridian_undead:leap"]
+note = "冷却十秒以内的机动状态，突击和拉扯前补放。"
+[types.mobility.situations]
+select = [{ distance = [4.0, 24.0] }]
+avoid = [{ distance = [0.0, 2.0] }]
+
+[types.brew]
+name = "用药"
+families = {}
+members = ["meridian_witch:imbibe", "meridian_witch:anoint", "meridian_witch:fling_seed",
+           "meridian_witch:spray_trigger"]
+note = "服、敷、泼药。巫药书走手写选式，冻结。"
+[types.brew.situations]
+select = [{ in_combat = true }]
+avoid = []
+
+[types.practice]
+name = "修习"
+families = {}
+members = ["meridian_peddler:horse_stance", "meridian_villager:dummy_drill", "meridian_wayfarer:dry_draw",
+           "meridian_brewing:brew", "meridian_evoker:refine_lung", "meridian_evoker:refine_spleen",
+           "meridian_evoker:refine_heart", "meridian_evoker:refine_kidney", "meridian_evoker:refine_liver"]
+note = "三十多秒的修炼、练功和熬制，不在战斗里放。"
+[types.practice.situations]
+select = [{ in_combat = false }]
+avoid = [{ in_combat = true }]
+
+# ── 归不进 ───────────────────────────────────────────────
+
+[unclassified]
+"meridian_piglin_sword:gold_splash" = "泼金：冷却为零，靠热兵状态和金料限频，周期 0.95 秒；倍率口径和别的式不可比，单列。"
+"meridian_piglin:midas_touch" = "点金：一掌把金属甲和兵器点成金，倍率只是附带；效果靠吞金手写代码，不是打击式。"
+"meridian_piglin:devour" = "吞宝：夺金入囊，目录里只有音效，效果全在吞金手写代码里。"
+"meridian_piglin:coin_dart" = "金钱镖：甩金穿敌，目录里只有音效，弹道和掉落在吞金手写代码里。"
+"meridian_basic_techniques:later_breathing" = "溯息诀：没有效果、0.1 秒，是开卷授功用的引子，不进战斗。"

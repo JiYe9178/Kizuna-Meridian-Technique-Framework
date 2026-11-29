@@ -1,0 +1,766 @@
+# 由 scripts/form_types.py --write 生成，不要手改。数值是对数正态的中心，σ 见 [sigma]。
+
+[sigma]
+"B" = 0.175
+"C" = 0.141
+"M" = 0.184
+"T" = 0.148
+"元价" = 0.252
+"B/C" = 0.118
+"起手" = 0.255
+"冷却" = 0.165
+"距离" = 0.073
+
+[types.thrust]
+name = "直刺"
+[types.thrust.bands."快兵"]
+"B" = { center = 0.75, samples = 2, source = "自身 2 式" }
+"C" = { center = 3.75, samples = 2, source = "自身 2 式" }
+"M" = { center = 1.475, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.379, samples = 2, source = "自身 2 式" }
+"元价" = { center = 0.333, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.204, samples = 2, source = "自身 2 式" }
+"起手" = { center = 0.375, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 3.0, samples = 2, source = "自身 2 式" }
+"距离" = { center = 2.65, samples = 2, source = "自身 2 式" }
+[types.thrust.ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.4
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 0.0001
+[types.thrust.ai_hints_notes]
+source = "建议（成员都没有提示）"
+missing = ["meridian_story:held_thrust", "meridian_story:wind_thrust"]
+
+[types.shield_thrust]
+name = "绕刺"
+[types.shield_thrust.bands."快兵"]
+"B" = { center = 0.75, samples = 1, source = "样本不足，暂借直刺" }
+"C" = { center = 3.75, samples = 1, source = "样本不足，暂借直刺" }
+"M" = { center = 1.475, samples = 1, source = "样本不足，暂借直刺" }
+"T" = { center = 0.379, samples = 1, source = "样本不足，暂借直刺" }
+"元价" = { center = 2.0, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.204, samples = 1, source = "样本不足，暂借直刺" }
+"起手" = { center = 0.375, samples = 1, source = "样本不足，暂借直刺" }
+"冷却" = { center = 3.0, samples = 1, source = "样本不足，暂借直刺" }
+"距离" = { center = 2.65, samples = 1, source = "样本不足，暂借直刺" }
+[types.shield_thrust.ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 3.0
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 10.0
+[types.shield_thrust.ai_hints_notes]
+source = "建议（成员都没有提示）"
+missing = ["meridian_piglin_sword:wind_around"]
+
+[types.quiver_thrust]
+name = "抖刺"
+[types.quiver_thrust.bands."快兵"]
+"B" = { center = 0.75, samples = 1, source = "样本不足，暂借直刺" }
+"C" = { center = 3.75, samples = 1, source = "样本不足，暂借直刺" }
+"M" = { center = 1.475, samples = 1, source = "样本不足，暂借直刺" }
+"T" = { center = 0.379, samples = 1, source = "样本不足，暂借直刺" }
+"元价" = { center = 2.0, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.204, samples = 1, source = "样本不足，暂借直刺" }
+"起手" = { center = 0.375, samples = 1, source = "样本不足，暂借直刺" }
+"冷却" = { center = 3.0, samples = 1, source = "样本不足，暂借直刺" }
+"距离" = { center = 2.65, samples = 1, source = "样本不足，暂借直刺" }
+[types.quiver_thrust.ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 3.0
+"category_weight" = 1.0
+"combat.target_casting_weight" = 4.0
+"combat.target_shielding_weight" = 0.0001
+[types.quiver_thrust.ai_hints_notes]
+source = "建议（成员都没有提示）"
+missing = ["meridian_piglin_sword:quiver"]
+
+[types.rising_cut]
+name = "上撩"
+[types.rising_cut.bands."快兵"]
+"B" = { center = 0.725, samples = 2, source = "自身 2 式" }
+"C" = { center = 4.225, samples = 2, source = "自身 2 式" }
+"M" = { center = 0.775, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.185, samples = 2, source = "自身 2 式" }
+"元价" = { center = 1.059, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.171, samples = 2, source = "自身 2 式" }
+"起手" = { center = 0.2, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 3.5, samples = 2, source = "自身 2 式" }
+"距离" = { center = 1.8, samples = 2, source = "自身 2 式" }
+[types.rising_cut.bands."重兵"]
+"B" = { center = 4.125, samples = 1, source = "样本不足，暂借重劈" }
+"C" = { center = 8.625, samples = 1, source = "样本不足，暂借重劈" }
+"M" = { center = 2.2, samples = 1, source = "样本不足，暂借重劈" }
+"T" = { center = 0.255, samples = 1, source = "样本不足，暂借重劈" }
+"B/C" = { center = 0.479, samples = 1, source = "样本不足，暂借重劈" }
+"起手" = { center = 2.025, samples = 1, source = "样本不足，暂借重劈" }
+"冷却" = { center = 4.5, samples = 1, source = "样本不足，暂借重劈" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，暂借重劈" }
+[types.rising_cut.ai_hints]
+"category_weight" = 1.0
+"combat.surrounded_weight" = 8.0
+"combat.target_shielding_weight" = 0.0001
+"maximum_distance" = 2.5
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.rising_cut.ai_hints_notes]
+source = "成员共同部分"
+missing = ["meridian_story:back_lift", "meridian_story:moon_lift"]
+
+[types.diagonal_cut]
+name = "斜劈"
+[types.diagonal_cut.bands."快兵"]
+"B" = { center = 0.675, samples = 1, source = "样本不足，暂借回身" }
+"C" = { center = 4.175, samples = 1, source = "样本不足，暂借回身" }
+"M" = { center = 1.3, samples = 1, source = "样本不足，暂借回身" }
+"T" = { center = 0.327, samples = 1, source = "样本不足，暂借回身" }
+"元价" = { center = 1.65, samples = 1, source = "样本不足，暂借回身" }
+"B/C" = { center = 0.162, samples = 1, source = "样本不足，暂借回身" }
+"起手" = { center = 0.3, samples = 1, source = "样本不足，暂借回身" }
+"冷却" = { center = 3.5, samples = 1, source = "样本不足，暂借回身" }
+"距离" = { center = 2.6, samples = 1, source = "样本不足，暂借回身" }
+[types.diagonal_cut.ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.4
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 0.0001
+"combat.maximum_warmup_under_attack_millis" = 300
+[types.diagonal_cut.ai_hints_notes]
+source = "建议（成员都没有提示）"
+missing = ["meridian_story:cloud_cleaver"]
+
+[types.return_cut]
+name = "回身"
+[types.return_cut.bands."快兵"]
+"B" = { center = 0.675, samples = 2, source = "自身 2 式" }
+"C" = { center = 4.175, samples = 2, source = "自身 2 式" }
+"M" = { center = 1.3, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.327, samples = 2, source = "自身 2 式" }
+"元价" = { center = 1.65, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.162, samples = 2, source = "自身 2 式" }
+"起手" = { center = 0.3, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 3.5, samples = 2, source = "自身 2 式" }
+"距离" = { center = 2.6, samples = 2, source = "自身 2 式" }
+[types.return_cut.ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.2
+"category_weight" = 1.0
+[types.return_cut.ai_hints_notes]
+source = "建议（成员都没有提示）"
+missing = ["meridian_piglin_sword:spring_back", "meridian_story:shadow_return"]
+
+[types.double_cut]
+name = "两拍连击"
+[types.double_cut.bands."快兵"]
+"B" = { center = 0.675, samples = 1, source = "样本不足，暂借回身" }
+"C" = { center = 4.175, samples = 1, source = "样本不足，暂借回身" }
+"M" = { center = 1.3, samples = 1, source = "样本不足，暂借回身" }
+"T" = { center = 0.327, samples = 1, source = "样本不足，暂借回身" }
+"元价" = { center = 1.65, samples = 1, source = "样本不足，暂借回身" }
+"B/C" = { center = 0.162, samples = 1, source = "样本不足，暂借回身" }
+"起手" = { center = 0.3, samples = 1, source = "样本不足，暂借回身" }
+"冷却" = { center = 3.5, samples = 1, source = "样本不足，暂借回身" }
+"距离" = { center = 2.6, samples = 1, source = "样本不足，暂借回身" }
+[types.double_cut.ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 2.3
+"category_weight" = 1.0
+"combat.target_shielding_weight" = 0.0001
+"combat.maximum_warmup_under_attack_millis" = 300
+[types.double_cut.ai_hints_notes]
+source = "建议（成员都没有提示）"
+missing = ["meridian_story:twin_pearls"]
+
+[types.weapon_bind]
+name = "缠兵"
+[types.weapon_bind.bands."快兵"]
+"B" = { center = 3.35, samples = 1, source = "样本不足，未借" }
+"C" = { center = 21.35, samples = 1, source = "样本不足，未借" }
+"M" = { center = 2.2, samples = 1, source = "样本不足，未借" }
+"T" = { center = 0.103, samples = 1, source = "样本不足，未借" }
+"元价" = { center = 1.818, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.157, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.5, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 18.0, samples = 1, source = "样本不足，未借" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，未借" }
+[types.weapon_bind.ai_hints]
+[types.weapon_bind.ai_hints_notes]
+source = "无"
+missing = ["meridian_piglin_sword:coil"]
+
+[types.opener]
+name = "起手快打"
+[types.opener.bands."重兵"]
+"B" = { center = 2.55, samples = 3, source = "自身 3 式" }
+"C" = { center = 3.55, samples = 3, source = "自身 3 式" }
+"M" = { center = 1.4, samples = 3, source = "自身 3 式" }
+"T" = { center = 0.375, samples = 3, source = "自身 3 式" }
+"元价" = { center = 2.25, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.718, samples = 3, source = "自身 3 式" }
+"起手" = { center = 1.0, samples = 3, source = "自身 3 式" }
+"冷却" = { center = 1.0, samples = 3, source = "自身 3 式" }
+"距离" = { center = 2.5, samples = 3, source = "自身 3 式" }
+[types.opener.ai_hints]
+"category_weight" = 1.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.opener.ai_hints_notes]
+source = "成员共同部分"
+"maximum_distance" = ["2.5", "3"]
+
+[types.heavy_cleave]
+name = "重劈"
+[types.heavy_cleave.bands."重兵"]
+"B" = { center = 4.125, samples = 2, source = "自身 2 式" }
+"C" = { center = 8.625, samples = 2, source = "自身 2 式" }
+"M" = { center = 2.2, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.255, samples = 2, source = "自身 2 式" }
+"元价" = { center = 3.667, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.479, samples = 2, source = "自身 2 式" }
+"起手" = { center = 2.025, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 4.5, samples = 2, source = "自身 2 式" }
+"距离" = { center = 3.0, samples = 2, source = "自身 2 式" }
+[types.heavy_cleave.ai_hints]
+"maximum_distance" = 3.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.heavy_cleave.ai_hints_notes]
+source = "成员共同部分"
+"category_weight" = ["1", "1.2"]
+
+[types.roundhouse]
+name = "回旋"
+[types.roundhouse.bands."重兵"]
+"B" = { center = 4.125, samples = 1, source = "样本不足，暂借重劈" }
+"C" = { center = 8.625, samples = 1, source = "样本不足，暂借重劈" }
+"M" = { center = 2.2, samples = 1, source = "样本不足，暂借重劈" }
+"T" = { center = 0.255, samples = 1, source = "样本不足，暂借重劈" }
+"元价" = { center = 3.667, samples = 1, source = "样本不足，暂借重劈" }
+"B/C" = { center = 0.479, samples = 1, source = "样本不足，暂借重劈" }
+"起手" = { center = 2.025, samples = 1, source = "样本不足，暂借重劈" }
+"冷却" = { center = 4.5, samples = 1, source = "样本不足，暂借重劈" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，暂借重劈" }
+[types.roundhouse.ai_hints]
+"category_weight" = 1.0
+"combat.minimum_leg_force" = 3000.0
+"combat.self_fleeing_weight" = 0.0
+"combat.surrounded_weight" = 0.0
+"combat.target_behind_weight" = 0.0
+"maximum_distance" = 3.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.roundhouse.ai_hints_notes]
+source = "成员共同部分"
+
+[types.push_kick]
+name = "蹬"
+[types.push_kick.bands."重兵"]
+"B" = { center = 4.125, samples = 1, source = "样本不足，暂借重劈" }
+"C" = { center = 8.625, samples = 1, source = "样本不足，暂借重劈" }
+"M" = { center = 2.2, samples = 1, source = "样本不足，暂借重劈" }
+"T" = { center = 0.255, samples = 1, source = "样本不足，暂借重劈" }
+"元价" = { center = 3.667, samples = 1, source = "样本不足，暂借重劈" }
+"B/C" = { center = 0.479, samples = 1, source = "样本不足，暂借重劈" }
+"起手" = { center = 2.025, samples = 1, source = "样本不足，暂借重劈" }
+"冷却" = { center = 4.5, samples = 1, source = "样本不足，暂借重劈" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，暂借重劈" }
+[types.push_kick.ai_hints]
+"category_weight" = 1.0
+"combat.minimum_leg_force" = 3000.0
+"combat.target_airborne_weight" = 0.5
+"combat.target_behind_weight" = 0.0
+"maximum_distance" = 3.5
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.push_kick.ai_hints_notes]
+source = "成员共同部分"
+
+[types.ram]
+name = "冲撞"
+[types.ram.bands."重兵"]
+"B" = { center = 4.25, samples = 3, source = "自身 3 式" }
+"C" = { center = 8.35, samples = 3, source = "自身 3 式" }
+"M" = { center = 1.8, samples = 3, source = "自身 3 式" }
+"T" = { center = 0.218, samples = 3, source = "自身 3 式" }
+"元价" = { center = 4.444, samples = 3, source = "自身 3 式" }
+"B/C" = { center = 0.515, samples = 3, source = "自身 3 式" }
+"起手" = { center = 0.5, samples = 3, source = "自身 3 式" }
+"冷却" = { center = 4.0, samples = 3, source = "自身 3 式" }
+"距离" = { center = 3.0, samples = 3, source = "自身 3 式" }
+[types.ram.ai_hints]
+"maximum_hp_ratio" = 1.0
+"minimum_qi_ratio" = 0.0
+[types.ram.ai_hints_notes]
+source = "成员共同部分"
+"category_weight" = ["0.8", "1"]
+"maximum_distance" = ["3", "6", "8"]
+"minimum_distance" = ["0", "5"]
+
+[types.hook]
+name = "钩拉"
+[types.hook.bands."重兵"]
+"B" = { center = 4.125, samples = 1, source = "样本不足，暂借重劈" }
+"C" = { center = 8.625, samples = 1, source = "样本不足，暂借重劈" }
+"M" = { center = 2.2, samples = 1, source = "样本不足，暂借重劈" }
+"T" = { center = 0.255, samples = 1, source = "样本不足，暂借重劈" }
+"元价" = { center = 3.667, samples = 1, source = "样本不足，暂借重劈" }
+"B/C" = { center = 0.479, samples = 1, source = "样本不足，暂借重劈" }
+"起手" = { center = 2.025, samples = 1, source = "样本不足，暂借重劈" }
+"冷却" = { center = 4.5, samples = 1, source = "样本不足，暂借重劈" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，暂借重劈" }
+[types.hook.ai_hints]
+"category_weight" = 1.0
+"combat.maximum_warmup_under_attack_millis" = 1250.0
+"combat.target_shielding_weight" = 10.0
+"maximum_distance" = 3.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.hook.ai_hints_notes]
+source = "成员共同部分"
+
+[types.sweep]
+name = "横扫"
+[types.sweep.bands."重兵"]
+"B" = { center = 4.0, samples = 2, source = "自身 2 式" }
+"C" = { center = 8.5, samples = 2, source = "自身 2 式" }
+"M" = { center = 1.0, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.118, samples = 2, source = "自身 2 式" }
+"元价" = { center = 8.0, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.471, samples = 2, source = "自身 2 式" }
+"起手" = { center = 1.775, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 4.5, samples = 2, source = "自身 2 式" }
+"距离" = { center = 3.0, samples = 2, source = "自身 2 式" }
+[types.sweep.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 3.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.sweep.ai_hints_notes]
+source = "成员共同部分"
+"combat.surrounded_weight" = ["4", "10"]
+
+[types.back_kick]
+name = "后蹬"
+[types.back_kick.bands."重兵"]
+"B" = { center = 4.125, samples = 1, source = "样本不足，暂借重劈" }
+"C" = { center = 8.625, samples = 1, source = "样本不足，暂借重劈" }
+"M" = { center = 2.2, samples = 1, source = "样本不足，暂借重劈" }
+"T" = { center = 0.255, samples = 1, source = "样本不足，暂借重劈" }
+"元价" = { center = 3.667, samples = 1, source = "样本不足，暂借重劈" }
+"B/C" = { center = 0.479, samples = 1, source = "样本不足，暂借重劈" }
+"起手" = { center = 2.025, samples = 1, source = "样本不足，暂借重劈" }
+"冷却" = { center = 4.5, samples = 1, source = "样本不足，暂借重劈" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，暂借重劈" }
+[types.back_kick.ai_hints]
+"category_weight" = 1.0
+"combat.minimum_leg_force" = 3000.0
+"combat.pursued_weight" = 2.0
+"combat.self_fleeing_weight" = 2.0
+"combat.target_behind_weight" = 4.0
+"maximum_distance" = 3.5
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.back_kick.ai_hints_notes]
+source = "成员共同部分"
+
+[types.combo]
+name = "连环"
+[types.combo.bands."重兵"]
+"B" = { center = 5.25, samples = 2, source = "自身 2 式" }
+"C" = { center = 11.75, samples = 2, source = "自身 2 式" }
+"M" = { center = 3.9, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.343, samples = 2, source = "自身 2 式" }
+"元价" = { center = 3.369, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.444, samples = 2, source = "自身 2 式" }
+"起手" = { center = 1.175, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 6.5, samples = 2, source = "自身 2 式" }
+"距离" = { center = 3.0, samples = 2, source = "自身 2 式" }
+[types.combo.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 3.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.combo.ai_hints_notes]
+source = "成员共同部分"
+
+[types.finale]
+name = "终式"
+[types.finale.bands."重兵"]
+"B" = { center = 8.025, samples = 2, source = "自身 2 式" }
+"C" = { center = 23.025, samples = 2, source = "自身 2 式" }
+"M" = { center = 2.5, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.109, samples = 2, source = "自身 2 式" }
+"元价" = { center = 10.812, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.347, samples = 2, source = "自身 2 式" }
+"起手" = { center = 2.45, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 15.0, samples = 2, source = "自身 2 式" }
+"距离" = { center = 3.75, samples = 2, source = "自身 2 式" }
+[types.finale.ai_hints]
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.finale.ai_hints_notes]
+source = "成员共同部分"
+"category_weight" = ["1", "1.5"]
+"maximum_distance" = ["3.5", "4"]
+
+[types.inch_power]
+name = "寸劲"
+[types.inch_power.bands."重兵"]
+"B" = { center = 4.125, samples = 1, source = "样本不足，暂借重劈" }
+"C" = { center = 8.625, samples = 1, source = "样本不足，暂借重劈" }
+"M" = { center = 2.2, samples = 1, source = "样本不足，暂借重劈" }
+"T" = { center = 0.255, samples = 1, source = "样本不足，暂借重劈" }
+"B/C" = { center = 0.479, samples = 1, source = "样本不足，暂借重劈" }
+"起手" = { center = 2.025, samples = 1, source = "样本不足，暂借重劈" }
+"冷却" = { center = 4.5, samples = 1, source = "样本不足，暂借重劈" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，暂借重劈" }
+[types.inch_power.ai_hints]
+"category_weight" = 1.0
+"combat.surrounded_weight" = 0.0001
+"combat.target_armored_weight" = 4.0
+"combat.target_shielding_weight" = 0.0001
+"maximum_distance" = 1.5
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.inch_power.ai_hints_notes]
+source = "成员共同部分"
+
+[types.grapple]
+name = "擒摔"
+[types.grapple.bands."重兵"]
+"B" = { center = 5.5, samples = 2, source = "自身 2 式" }
+"C" = { center = 10.5, samples = 2, source = "自身 2 式" }
+"M" = { center = 1.75, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.166, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.523, samples = 2, source = "自身 2 式" }
+"起手" = { center = 1.05, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 5.0, samples = 2, source = "自身 2 式" }
+"距离" = { center = 2.0, samples = 1, source = "样本不足，未借" }
+[types.grapple.ai_hints]
+"category_weight" = 1.0
+"combat.surrounded_weight" = 0.0001
+"maximum_distance" = 2.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.grapple.ai_hints_notes]
+source = "成员共同部分"
+"combat.target_shielding_weight" = ["0.0001", "4"]
+
+[types.bow_melee]
+name = "弓梢"
+[types.bow_melee.bands."另列"]
+"B" = { center = 5.0, samples = 1, source = "样本不足，未借" }
+"C" = { center = 9.0, samples = 1, source = "样本不足，未借" }
+"M" = { center = 1.0, samples = 1, source = "样本不足，未借" }
+"T" = { center = 0.111, samples = 1, source = "样本不足，未借" }
+"元价" = { center = 8.0, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.556, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 1.4, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 4.0, samples = 1, source = "样本不足，未借" }
+"距离" = { center = 3.0, samples = 1, source = "样本不足，未借" }
+[types.bow_melee.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 3.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.bow_melee.ai_hints_notes]
+source = "成员共同部分"
+
+[types.full_draw]
+name = "开弓"
+[types.full_draw.bands."另列"]
+"B" = { center = 5.4, samples = 1, source = "样本不足，未借" }
+"C" = { center = 9.4, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.574, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 3.6, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 4.0, samples = 1, source = "样本不足，未借" }
+[types.full_draw.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 128.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 15.0
+"minimum_qi_ratio" = 0.0
+[types.full_draw.ai_hints_notes]
+source = "成员共同部分"
+
+[types.rapid_shot]
+name = "连射"
+[types.rapid_shot.bands."另列"]
+"B" = { center = 4.55, samples = 2, source = "自身 2 式" }
+"C" = { center = 9.05, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.504, samples = 2, source = "自身 2 式" }
+"起手" = { center = 1.8, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 4.5, samples = 2, source = "自身 2 式" }
+[types.rapid_shot.ai_hints]
+"category_weight" = 1.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 6.0
+"minimum_qi_ratio" = 0.0
+[types.rapid_shot.ai_hints_notes]
+source = "成员共同部分"
+"maximum_distance" = ["89", "126"]
+
+[types.kneeling_shot]
+name = "跪射"
+[types.kneeling_shot.bands."另列"]
+"B" = { center = 6.5, samples = 1, source = "样本不足，未借" }
+"C" = { center = 12.5, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.52, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 2.6, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 6.0, samples = 1, source = "样本不足，未借" }
+[types.kneeling_shot.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 128.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 15.0
+"minimum_qi_ratio" = 0.0
+[types.kneeling_shot.ai_hints_notes]
+source = "成员共同部分"
+
+[types.volley]
+name = "覆盖射"
+[types.volley.bands."另列"]
+"B" = { center = 7.425, samples = 2, source = "自身 2 式" }
+"C" = { center = 18.925, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.402, samples = 2, source = "自身 2 式" }
+"起手" = { center = 2.65, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 11.5, samples = 2, source = "自身 2 式" }
+[types.volley.ai_hints]
+"category_weight" = 1.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.volley.ai_hints_notes]
+source = "成员共同部分"
+"maximum_distance" = ["123", "125"]
+
+[types.spread_shot]
+name = "散射"
+[types.spread_shot.bands."另列"]
+"B" = { center = 5.4, samples = 1, source = "样本不足，未借" }
+"C" = { center = 11.4, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.474, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 2.2, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 6.0, samples = 1, source = "样本不足，未借" }
+[types.spread_shot.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 6.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.spread_shot.ai_hints_notes]
+source = "成员共同部分"
+
+[types.retreat_shot]
+name = "回马射"
+[types.retreat_shot.bands."另列"]
+"B" = { center = 4.3, samples = 1, source = "样本不足，未借" }
+"C" = { center = 9.3, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.462, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.8, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 5.0, samples = 1, source = "样本不足，未借" }
+[types.retreat_shot.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 116.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.retreat_shot.ai_hints_notes]
+source = "成员共同部分"
+
+[types.lob]
+name = "掷物"
+[types.lob.bands."另列"]
+"B" = { center = 2.2, samples = 1, source = "样本不足，未借" }
+"C" = { center = 8.2, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.268, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 1.0, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 6.0, samples = 1, source = "样本不足，未借" }
+[types.lob.ai_hints]
+[types.lob.ai_hints_notes]
+source = "无"
+missing = ["meridian_witch:lob_seed"]
+
+[types.quick_parry]
+name = "短格"
+[types.quick_parry.bands."快兵"]
+"B" = { center = 1.0, samples = 1, source = "样本不足，未借" }
+"C" = { center = 5.0, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.2, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.4, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 4.0, samples = 1, source = "样本不足，未借" }
+[types.quick_parry.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 0.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+"support.role" = "AI_ROLE_GUARD"
+[types.quick_parry.ai_hints_notes]
+source = "成员共同部分"
+
+[types.held_guard]
+name = "持守格"
+[types.held_guard.bands."另列"]
+"B/C" = { center = 1.0, samples = 2, source = "自身 2 式" }
+"起手" = { center = 0.4, samples = 2, source = "自身 2 式" }
+[types.held_guard.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 0.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+"support.role" = "AI_ROLE_GUARD"
+[types.held_guard.ai_hints_notes]
+source = "成员共同部分"
+
+[types.side_step]
+name = "位移"
+[types.side_step.bands."快兵"]
+"B" = { center = 0.65, samples = 1, source = "样本不足，未借" }
+"C" = { center = 3.65, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.178, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.2, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 3.0, samples = 1, source = "样本不足，未借" }
+[types.side_step.ai_hints]
+"minimum_distance" = 0.0
+"maximum_distance" = 3.5
+"category_weight" = 1.0
+"support.role" = "AI_ROLE_REPOSITION"
+[types.side_step.ai_hints_notes]
+source = "建议（成员都没有提示）"
+missing = ["meridian_story:side_step"]
+
+[types.infusion]
+name = "灌注"
+[types.infusion.bands."另列"]
+"B" = { center = 3.05, samples = 5, source = "自身 5 式" }
+"C" = { center = 20.05, samples = 5, source = "自身 5 式" }
+"B/C" = { center = 0.152, samples = 5, source = "自身 5 式" }
+"起手" = { center = 2.0, samples = 5, source = "自身 5 式" }
+"冷却" = { center = 17.0, samples = 5, source = "自身 5 式" }
+[types.infusion.ai_hints]
+"category_weight" = 0.0
+"maximum_distance" = 1024.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 8.0
+"minimum_qi_ratio" = 0.0
+"support.order" = 0.0
+"support.refresh_before_expiry_millis" = 3000.0
+"support.role" = "AI_ROLE_PREPARE"
+[types.infusion.ai_hints_notes]
+source = "成员共同部分"
+
+[types.buff]
+name = "增益"
+[types.buff.bands."快兵"]
+"B" = { center = 1.15, samples = 1, source = "样本不足，未借" }
+"C" = { center = 41.15, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.028, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.8, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 40.0, samples = 1, source = "样本不足，未借" }
+[types.buff.bands."另列"]
+"B" = { center = 3.8, samples = 10, source = "自身 10 式" }
+"C" = { center = 28.65, samples = 10, source = "自身 10 式" }
+"B/C" = { center = 0.134, samples = 10, source = "自身 10 式" }
+"起手" = { center = 1.7, samples = 10, source = "自身 10 式" }
+"冷却" = { center = 26.25, samples = 10, source = "自身 10 式" }
+[types.buff.ai_hints]
+"maximum_hp_ratio" = 1.0
+[types.buff.ai_hints_notes]
+source = "成员共同部分"
+"category_weight" = ["0", "1"]
+"maximum_distance" = ["24", "1024"]
+"minimum_distance" = ["0", "4", "12"]
+"minimum_qi_ratio" = ["0", "0.2"]
+missing = ["meridian_piglin:gilding", "meridian_piglin:gold_cast", "meridian_piglin:swallow_gold", "meridian_piglin_sword:molten_flow", "meridian_undead:bronze_hide"]
+
+[types.recover]
+name = "调息"
+[types.recover.bands."另列"]
+"B" = { center = 2.0, samples = 1, source = "样本不足，未借" }
+"C" = { center = 22.0, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.091, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 1.1, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 20.0, samples = 1, source = "样本不足，未借" }
+[types.recover.ai_hints]
+"category_weight" = 1.0
+"maximum_distance" = 1024.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 12.0
+"minimum_qi_ratio" = 0.0
+"support.minimum_fatigue_ratio" = 0.3
+"support.role" = "AI_ROLE_RECOVER"
+[types.recover.ai_hints_notes]
+source = "成员共同部分"
+
+[types.mobility]
+name = "轻身"
+[types.mobility.bands."另列"]
+"B" = { center = 0.54, samples = 2, source = "自身 2 式" }
+"C" = { center = 6.04, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.104, samples = 2, source = "自身 2 式" }
+"起手" = { center = 0.44, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 5.5, samples = 2, source = "自身 2 式" }
+[types.mobility.ai_hints]
+"category_weight" = 1.5
+"maximum_distance" = 24.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 4.0
+"minimum_qi_ratio" = 0.1
+"support.order" = 2.0
+"support.refresh_before_expiry_millis" = 3000.0
+"support.role" = "AI_ROLE_REPOSITION"
+[types.mobility.ai_hints_notes]
+source = "成员共同部分"
+missing = ["meridian_undead:leap"]
+
+[types.brew]
+name = "用药"
+[types.brew.bands."另列"]
+"B" = { center = 3.3, samples = 4, source = "自身 4 式" }
+"C" = { center = 14.8, samples = 4, source = "自身 4 式" }
+"B/C" = { center = 0.248, samples = 4, source = "自身 4 式" }
+"起手" = { center = 2.1, samples = 4, source = "自身 4 式" }
+"冷却" = { center = 11.5, samples = 4, source = "自身 4 式" }
+[types.brew.ai_hints]
+[types.brew.ai_hints_notes]
+source = "无"
+missing = ["meridian_witch:anoint", "meridian_witch:fling_seed", "meridian_witch:imbibe", "meridian_witch:spray_trigger"]
+
+[types.practice]
+name = "修习"
+[types.practice.bands."重兵"]
+"B" = { center = 32.0, samples = 2, source = "自身 2 式" }
+"C" = { center = 75.0, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.427, samples = 2, source = "自身 2 式" }
+"起手" = { center = 31.0, samples = 2, source = "自身 2 式" }
+"冷却" = { center = 43.0, samples = 2, source = "自身 2 式" }
+[types.practice.bands."另列"]
+"B" = { center = 32.0, samples = 7, source = "自身 7 式" }
+"C" = { center = 62.0, samples = 7, source = "自身 7 式" }
+"B/C" = { center = 0.516, samples = 7, source = "自身 7 式" }
+"起手" = { center = 31.0, samples = 7, source = "自身 7 式" }
+"冷却" = { center = 30.0, samples = 7, source = "自身 7 式" }
+[types.practice.ai_hints]
+"category_weight" = 0.0
+"maximum_hp_ratio" = 1.0
+"minimum_distance" = 0.0
+"minimum_qi_ratio" = 0.0
+[types.practice.ai_hints_notes]
+source = "成员共同部分"
+"maximum_distance" = ["2", "32", "1024"]
+missing = ["meridian_brewing:brew"]

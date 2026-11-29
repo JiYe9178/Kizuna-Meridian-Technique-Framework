@@ -1,0 +1,35 @@
+# 用例式型表：F0 夹具十式分两型，候选式单列一型并向直刺借数。
+schema = 1
+
+[types.thrust]
+name = "直刺"
+families = { "单手快兵" = "直刺" }
+members = ["sample:peer_0", "sample:peer_1", "sample:peer_2", "sample:peer_3", "sample:peer_4"]
+note = "夹具"
+[types.thrust.situations]
+select = [{ distance = [1.5, 3.0], target_guarding = false }]
+avoid = [{ target_guarding = true }]
+
+[types.cut]
+name = "斜劈"
+families = { "单手快兵" = "斜劈" }
+members = ["sample:peer_5", "sample:peer_6", "sample:peer_7", "sample:peer_8"]
+note = "夹具"
+[types.cut.proposed_ai_hints]
+"maximum_distance" = 2.4
+"combat.target_shielding_weight" = 0.0001
+[types.cut.situations]
+select = [{ distance = [1.0, 2.5] }]
+avoid = []
+
+[types.quiver]
+name = "抖刺"
+families = { "单手快兵" = "抖刺" }
+borrow = { "快兵" = "thrust" }
+members = ["sample:candidate"]
+note = "夹具：只有一式，向直刺借中心"
+[types.quiver.situations]
+select = [{ target_casting = true }]
+avoid = []
+
+[unclassified]

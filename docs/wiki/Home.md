@@ -13,6 +13,8 @@ Java 目标为 25，Fabric 宿主目标为 Minecraft 26.2；身体与世界效�
 | `gradle/wrapper/` | Gradle 9.8.0，保留原始许可和下载校验和；守护进程 JDK 由 `gradle/gradle-daemon-jvm.properties` 指定为 25 |
 | `docs/wiki/` | 文档唯一编辑源 |
 | `scripts/check_docs.py` | README 与 Wiki 本地链接检查 |
+| `scripts/technique_balance.py` | 功法平衡参考报告（F0）：六个量、两档分布和离群，只出参考 |
+| `scripts/form_types.py`、`docs/form-types/` | [式型表](Form-Types.md)：式型归类、各式型的数值带和默认选式、式卡格式草案 |
 
 只通过 Gradle composite 引用相邻 `../Kizuna-Meridian-Mod-Framework`。
 `settings.gradle` 应用其 `scripts/workspace.gradle`，按装配清单组合框架并取得版本目录 `libs`；
