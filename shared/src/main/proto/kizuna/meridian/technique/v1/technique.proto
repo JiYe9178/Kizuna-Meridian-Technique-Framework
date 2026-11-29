@@ -580,7 +580,7 @@ message Numb {
 }
 message WeaponStrike {
   StrikeShape shape = 1;
-  Quantity distance = 2; // METER，(0, 1024]
+  Quantity distance = 2; // METER，(0, 1024]；出手距离，持兵器时判定另加选定手上兵器的长度（meridian_weapon_length 数据包）
   Quantity angle = 3; // DEGREE，扇形 (0, 360]；单体固定 60 度后备锥
   Quantity facing_offset = 4; // DEGREE，[-180, 180]，相对打击时朝向
   Quantity multiplier = 5; // RATIO，(0, 10]

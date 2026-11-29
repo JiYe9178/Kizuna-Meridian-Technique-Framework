@@ -516,6 +516,34 @@ Fabric 的 `dev.kizuna.meridian.technique.fabric.world` 提供上述世界操作
 施放输入拦截继续使用已有 LOCK/UNLOCK 契约，行矢目录不放行原版右键。
 分段做功仍缺 Framework 活动起始偏移；不能把多个未来拉弦段当成已经得到正确的区间校验。
 
+## 兵器长度与辅助瞄准
+
+**兵器长度**：持兵器的打击判定距离 = 目录里的 `weapon_strike.distance`（出手距离）+ 选定那只手上兵器的长度。
+
+- 长度来自数据包 `data/<命名空间>/meridian_weapon_length/*.json`：
+  `{"entries": [{"item": "#minecraft:swords", "length": 1.0}, {"item": "minecraft:trident", "length": 1.6}]}`，带 `#` 的是物品标签。
+  - 物品 ID 优先于标签；一件物品命中多个标签取最长的；同一键在多个文件里取最长的。长度须在 (0, 4] 米。
+  - 任何一份写错，整张表沿用上一张并报错。
+- 本库自带 `meridian_technique:meridian_weapon_length/vanilla.json`：剑 1.0、斧 0.7、长矛 1.8、三叉戟 1.6、锤 0.6、锄 0.8、锹 0.7、镐 0.6。
+- 空手和表外物品长度为 0；拳脚（`leg_strike`、`limb_strike`）不加长度。扇形角度、目标上限和 `pinned_drift` 都不变。
+- 本库的打击执行器（`TechniqueWorldEffects.strike`）在每击开头按选定手的物品加长，之后的判定、建缠、泼金都用加长后的距离。
+- 宿主自己估距离时用：
+  - `TechniqueWeaponLengths.of(stack)` 或 `extend(strike, stack)`；
+  - 选式情境 `TechniqueSelector.Situation` 的 `weaponLengthMeters`：带兵器打击的式，`ai_hints.maximum_distance` 跟着加长；
+  - 预报 `TechniqueForecasts.FirstHit.armed()`：为真时宿主按施放者手上的兵器补上长度。
+
+**辅助瞄准（只给玩家）**：
+
+- 一击按原规则没打到人时，把准星附近的一个合法目标吸过来，这一击就打它。
+- 吸附范围比本击扇形宽 `aim_assist_extra_angle_degrees`（缺省 15°），比判定距离远 `aim_assist_extra_distance_meters`（缺省 0.75 米），写在 `config/meridian-technique-feel.toml`。
+- 一击只吸一个；要看得见（视线检查）；施放时选中的目标（效果的 `target_id`）在范围里就打它，没有就取离准星最近的。
+- 「钉住目标」的打击照旧按钉住的人打，不吸。
+- 偏好按玩家记在服务端，缺省开：`TechniqueAimAssist.prefer(玩家 UUID, ON/OFF)`；临时可用 `/meridian technique aim_assist on|off`。
+  - 关掉以后和不加辅助完全一样。
+  - 断线后回到缺省；客户端设置页接上以后由它同步。
+- NPC 不吸附。
+- 拳脚的式由宿主自己选目标，按原规则没打到人时调用 `TechniqueAimAssist.pick(actor, zone, eligible)`，人体附属的拳脚已接。
+
 ## 声音
 
 声音不经宿主效果接口，Human、Threatening 等宿主不需要改动：

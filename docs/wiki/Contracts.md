@@ -229,7 +229,7 @@ Framework 的标签是开放字符串，没有标签注册或模板枚举 API。
 
 | 打击与劈门字段 | 单位、范围与约束 |
 |---|---|
-| `weapon_strike.shape/distance` | `SINGLE_TARGET/SECTOR`；距离 `METER`，(0, 1024] |
+| `weapon_strike.shape/distance` | `SINGLE_TARGET/SECTOR`；距离 `METER`，(0, 1024]，是出手距离（手臂加身体送得到的距离）；实际判定另加选定手上兵器的长度，见[宿主接入](Host-Integration.md#兵器长度与辅助瞄准) |
 | `angle/facing_offset` | `DEGREE`；角度 (0, 360]，朝向偏移 [-180, 180]；相对打击时朝向 |
 | `pin_target` / `pinned_drift` | 钉住的一击不伤人、不挥手、不做功，也不能是最后一击：它在本扇区里记下最近的一个目标和他此刻的位置，并冻结本次施放此后各击的出剑朝向。声明 `pinned_drift`（`METER`）的一击只查钉住的那一人；他离钉住时的位置水平超过该值、已不在本击扇区内，或起手时扇区里没有人，就挥空。查钉的一击之前必须有钉住的一击 |
 | 单体 | `maximum_targets=1`、`angle=60`，先射线首个生物，再在后备锥内取最近目标 |

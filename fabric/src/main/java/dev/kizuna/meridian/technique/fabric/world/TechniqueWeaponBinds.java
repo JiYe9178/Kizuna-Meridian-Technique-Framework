@@ -98,7 +98,8 @@ public final class TechniqueWeaponBinds {
         return link.intact() && link.caster().entity().level().getGameTime() <= link.grip().releaseTick() + 1;
     }
 
-    static void begin(LivingEntity actor, InteractionHand selected, EffectIntent effect, List<LivingEntity> targets) {
+    static void begin(LivingEntity actor, InteractionHand selected, EffectIntent effect, WeaponStrike strike,
+                      List<LivingEntity> targets) {
         // 锁定第一次索敌选中的持兵前臂；已经参与另一段牵制的实体不会被覆盖。
         if (targets.isEmpty() || links.containsKey(actor)) {
             return;
@@ -106,7 +107,7 @@ public final class TechniqueWeaponBinds {
         var target = targets.getFirst();
         var intent = effect.getWeaponStrike();
         WeaponBind bind = intent.getBeginBind();
-        double reach = intent.getStrike().getDistance().getValue();
+        double reach = strike.getDistance().getValue();
         if (links.containsKey(target) || actor.distanceToSqr(target) > reach * reach
                 || immune(target, bind.getImmuneStatusId())) {
             return;

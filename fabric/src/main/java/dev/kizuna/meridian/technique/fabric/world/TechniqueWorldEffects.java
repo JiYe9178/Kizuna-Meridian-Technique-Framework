@@ -83,9 +83,9 @@ public final class TechniqueWorldEffects {
         InteractionHand hand = hand(effect);
         ItemStack stack = actor.getItemInHand(hand);
         WeaponStrikeIntent intent = effect.getWeaponStrike();
-        WeaponStrike strike = intent.getStrike();
+        WeaponStrike strike = TechniqueWeaponLengths.extend(intent.getStrike(), stack);
         if (intent.hasBeginBind()) {
-            beginBind(effect, stack, hand);
+            beginBind(effect, strike, stack, hand);
             return;
         }
         var pull = TechniqueWeaponBinds.pullFor(actor, strike, effect.getCastId());
@@ -133,12 +133,7 @@ public final class TechniqueWorldEffects {
                                Optional<TechniqueWeaponBinds.Pull> pull) {
         // 抽回仅结算已锁定的人与部位；中途脱离仍按挥空结算末击磨损。
         WeaponStrike strike = data.strike();
-        List<LivingEntity> candidates;
-        if (strike.getReleaseBoundArm() || strike.getCutBoundArm()) {
-            candidates = pull.stream().map(TechniqueWeaponBinds.Pull::target).toList();
-        } else {
-            candidates = facingCandidates(strike, hits);
-        }
+        List<LivingEntity> candidates = strikeCandidates(effect, strike, hits, pull);
         List<String> selected = selectTargets(strike, hits, candidates);
         List<SoundCue> hitSounds = effect.getWeaponStrike().getHitSoundsList();
         List<String> struck = candidates.stream()
@@ -157,6 +152,19 @@ public final class TechniqueWorldEffects {
         } else {
             strikeWork.run();
         }
+    }
+
+    private List<LivingEntity> strikeCandidates(EffectIntent effect, WeaponStrike strike, CastHits hits,
+                                                Optional<TechniqueWeaponBinds.Pull> pull) {
+        // 抽回、割缠只认牵制住的那个人；其余按朝向挑，挑不到人时玩家的辅助瞄准再吸一个（钉住的一击不吸）。
+        if (strike.getReleaseBoundArm() || strike.getCutBoundArm()) {
+            return pull.stream().map(TechniqueWeaponBinds.Pull::target).toList();
+        }
+        List<LivingEntity> facing = facingCandidates(strike, hits);
+        if (facing.isEmpty() && !strike.hasPinnedDrift()) {
+            return assisted(effect, strike, hits.facing);
+        }
+        return facing;
     }
 
     private List<LivingEntity> facingCandidates(WeaponStrike strike, CastHits hits) {
@@ -179,6 +187,16 @@ public final class TechniqueWorldEffects {
             return List.of();
         }
         return List.of(pinned);
+    }
+
+    private List<LivingEntity> assisted(EffectIntent effect, WeaponStrike strike, Float frozenFacing) {
+        // 玩家的辅助瞄准：按原规则没打到人时，准星附近的一个人吸过来；只吸一个，NPC 和关着辅助的玩家为空。
+        float facing = frozenFacing == null ? actor.getYRot() : frozenFacing;
+        var zone = new TechniqueAimAssist.Zone(strike.getDistance().getValue(), strike.getAngle().getValue(),
+                facing + (float) strike.getFacingOffset().getValue(), effect.getTargetId());
+        return TechniqueAimAssist.pick(actor, zone, target -> TechniqueWorldTargets.eligible(actor, target, hostile))
+                .map(List::of)
+                .orElse(List.of());
     }
 
     private void pin(WeaponStrike strike, CastHits hits) {
@@ -215,13 +233,16 @@ public final class TechniqueWorldEffects {
         TechniqueWorldImpulses.apply(actor, impulse.getDirection(), velocity);
     }
 
-    private void beginBind(EffectIntent effect, ItemStack stack, InteractionHand hand) {
-        // 建缠独立索敌，不占用随后六次割击各自的命中预算。
+    private void beginBind(EffectIntent effect, WeaponStrike strike, ItemStack stack, InteractionHand hand) {
+        // 建缠独立索敌，不占用随后六次割击各自的命中预算；够不够得着按加上兵器长度以后的距离算。
         var intent = effect.getWeaponStrike();
         if (TechniqueWorldItems.usable(stack)
                 && TechniqueWorldItems.matches(intent.getHeldItemRules().getRequiredItemTagsList(), stack, actor)) {
-            var candidates = TechniqueWorldTargets.candidates(actor, intent.getStrike(), hostile);
-            TechniqueWeaponBinds.begin(actor, hand, effect, candidates);
+            var candidates = TechniqueWorldTargets.candidates(actor, strike, hostile);
+            if (candidates.isEmpty()) {
+                candidates = assisted(effect, strike, null);
+            }
+            TechniqueWeaponBinds.begin(actor, hand, effect, strike, candidates);
         }
     }
 

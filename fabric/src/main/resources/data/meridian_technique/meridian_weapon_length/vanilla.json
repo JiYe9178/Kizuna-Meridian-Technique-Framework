@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {"item": "#minecraft:swords", "length": 1.0},
+    {"item": "#minecraft:axes", "length": 0.7},
+    {"item": "#minecraft:spears", "length": 1.8},
+    {"item": "minecraft:trident", "length": 1.6},
+    {"item": "minecraft:mace", "length": 0.6},
+    {"item": "#minecraft:hoes", "length": 0.8},
+    {"item": "#minecraft:shovels", "length": 0.7},
+    {"item": "#minecraft:pickaxes", "length": 0.6}
+  ]
+}

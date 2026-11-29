@@ -34,8 +34,11 @@ public final class TechniqueForecasts {
     /** 普通起手后的第一次打击：相对起手的毫秒与打击形状。 */
     public record FirstStrike(long millis, WeaponStrike strike) { }
 
-    /** 一式普通起手后最早打到人的那一下：相对起手的毫秒、够得着的距离（米），以及是不是要站到近处才打得到。 */
-    public record FirstHit(long millis, double reach, boolean close) { }
+    /**
+     * 一式普通起手后最早打到人的那一下：相对起手的毫秒、目录里的出手距离（米）、是不是要站到近处才打得到，
+     * 以及是不是持兵器的打击。持兵器的那一下实际够得着出手距离加施放者手上兵器的长度，由宿主按实体补上。
+     */
+    public record FirstHit(long millis, double reach, boolean close, boolean armed) { }
 
     public static Optional<CastForecast> forecast(TechniqueRegistry registry, TechniqueProgress progress,
                                                   long nowMillis) {
@@ -78,15 +81,15 @@ public final class TechniqueForecasts {
         long millis = effect.getAtMillis();
         return switch (effect.getOperationCase()) {
             case WEAPON_STRIKE -> Optional.of(new FirstHit(millis, effect.getWeaponStrike().getDistance().getValue(),
-                    true /* close */));
+                    true /* close */, true /* armed */));
             case LEG_STRIKE -> Optional.of(new FirstHit(millis, effect.getLegStrike().getDistance().getValue(),
-                    true /* close */));
+                    true /* close */, false /* armed */));
             case LIMB_STRIKE -> Optional.of(new FirstHit(millis, effect.getLimbStrike().getDistance().getValue(),
-                    true /* close */));
+                    true /* close */, false /* armed */));
             case GRAPPLE -> Optional.of(new FirstHit(millis, effect.getGrapple().getMaximumDistance().getValue(),
-                    true /* close */));
+                    true /* close */, false /* armed */));
             case LAUNCH_PROJECTILE -> Optional.of(new FirstHit(millis,
-                    definition.getAiHints().getMaximumDistance().getValue(), false /* close */));
+                    definition.getAiHints().getMaximumDistance().getValue(), false /* close */, false /* armed */));
             default -> Optional.empty();
         };
     }

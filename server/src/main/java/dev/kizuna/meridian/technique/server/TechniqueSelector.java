@@ -63,12 +63,21 @@ public final class TechniqueSelector {
         }
     }
 
+    /**
+     * AI 情境。{@code weaponLengthMeters} 是宿主手上兵器的长度：持兵器的式实际够得着出手距离加兵器长度，
+     * 选式时这类式的最远距离跟着加长；空手和不打人的式不受影响。
+     */
     public record Situation(long nowMillis, double selfHpRatio, double selfQiRatio,
                             double targetDistanceMeters, TargetState targetState,
-                            double effectiveLegForceNewtons) {
+                            double effectiveLegForceNewtons, double weaponLengthMeters) {
         public Situation(long nowMillis, double selfHpRatio, double selfQiRatio,
                          double targetDistanceMeters, TargetState targetState) {
-            this(nowMillis, selfHpRatio, selfQiRatio, targetDistanceMeters, targetState, 0);
+            this(nowMillis, selfHpRatio, selfQiRatio, targetDistanceMeters, targetState, 0, 0);
+        }
+
+        public Situation(long nowMillis, double selfHpRatio, double selfQiRatio,
+                         double targetDistanceMeters, TargetState targetState, double effectiveLegForceNewtons) {
+            this(nowMillis, selfHpRatio, selfQiRatio, targetDistanceMeters, targetState, effectiveLegForceNewtons, 0);
         }
 
         public Situation {
@@ -76,7 +85,8 @@ public final class TechniqueSelector {
             if (nowMillis < 0 || !ratio(selfHpRatio) || !ratio(selfQiRatio)
                     || !Double.isFinite(targetDistanceMeters) || targetDistanceMeters < 0
                     || targetState == null || !Double.isFinite(effectiveLegForceNewtons)
-                    || effectiveLegForceNewtons < 0) {
+                    || effectiveLegForceNewtons < 0 || !Double.isFinite(weaponLengthMeters)
+                    || weaponLengthMeters < 0) {
                 throw new IllegalArgumentException("AI 情境参数非法");
             }
         }
@@ -227,7 +237,7 @@ public final class TechniqueSelector {
         }
         double distance = context.situation().targetDistanceMeters();
         if (distance < hints.getMinimumDistance().getValue()
-                || distance > hints.getMaximumDistance().getValue()) {
+                || distance > maximumDistance(context.situation(), definition, hints)) {
             return false;
         }
         return !hints.getCombat().hasMinimumLegForce()
@@ -345,12 +355,11 @@ public final class TechniqueSelector {
                 - situation.selfHpRatio());
         double qiReadiness = Math.max(0, situation.selfQiRatio()
                 - hints.getMinimumQiRatio().getValue());
-        double distanceSpan = hints.getMaximumDistance().getValue()
-                - hints.getMinimumDistance().getValue();
+        double maximum = maximumDistance(situation, definition, hints);
+        double distanceSpan = maximum - hints.getMinimumDistance().getValue();
         double distanceFit = 1;
         if (distanceSpan > 0) {
-            distanceFit += DISTANCE_BONUS * (hints.getMaximumDistance().getValue()
-                    - situation.targetDistanceMeters()) / distanceSpan;
+            distanceFit += DISTANCE_BONUS * (maximum - situation.targetDistanceMeters()) / distanceSpan;
         }
         double contextFit = switch (definition.getCategory()) {
             case RECOVERY -> 1 + hpPressure;
@@ -361,6 +370,15 @@ public final class TechniqueSelector {
             default -> 1;
         };
         return Math.max(0, distanceFit * contextFit);
+    }
+
+    static double maximumDistance(Situation situation, TechniqueDefinition definition, AiHints hints) {
+        // 持兵器打人的式，最远距离加上宿主手上兵器的长度，和判定的规则一致。
+        double maximum = hints.getMaximumDistance().getValue();
+        if (definition.getEffectsList().stream().anyMatch(TechniqueEffect::hasWeaponStrike)) {
+            return maximum + situation.weaponLengthMeters();
+        }
+        return maximum;
     }
 
     private static double fleeingBonus(TargetState targetState) {

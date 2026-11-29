@@ -44,7 +44,7 @@ public final class TechniqueWorldTargets {
                 .toList();
     }
 
-    private static boolean eligible(LivingEntity actor, LivingEntity target, Predicate<LivingEntity> hostile) {
+    static boolean eligible(LivingEntity actor, LivingEntity target, Predicate<LivingEntity> hostile) {
         // 框架只排除自己、死亡、旁观者和视线外的目标；敌我（含同队、同伴）全部交宿主谓词，
         // 宿主才知道「同伴但正是我的敌人」这类例外。
         if (target == actor || !target.isAlive() || target.isSpectator()

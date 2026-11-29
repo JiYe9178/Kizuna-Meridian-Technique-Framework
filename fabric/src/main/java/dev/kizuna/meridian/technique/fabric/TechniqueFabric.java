@@ -1,6 +1,8 @@
 package dev.kizuna.meridian.technique.fabric;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.kizuna.meridian.fabric.MeridianCommands;
+import dev.kizuna.meridian.technique.fabric.world.TechniqueAimAssist;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueLeapNetworking;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueSounds;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueCastStatusSync;
@@ -10,6 +12,7 @@ import dev.kizuna.meridian.technique.fabric.world.TechniqueBreathingStatuses;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueInputBuffer;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueWeaponHeat;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueWeaponBinds;
+import dev.kizuna.meridian.technique.fabric.world.TechniqueWeaponLengths;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueSplashDrops;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueStaggers;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueStatusBenefits;
@@ -26,6 +29,7 @@ import dev.kizuna.meridian.technique.server.TechniqueScrollCatalog;
 import dev.kizuna.meridian.technique.server.TechniqueService;
 import dev.kizuna.meridian.technique.server.TechniqueCastEnded;
 import dev.kizuna.meridian.technique.server.TechniqueSoundCues;
+import java.util.Locale;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -140,6 +144,7 @@ public final class TechniqueFabric implements ModInitializer {
             }
         }
         TechniqueScrollDrops.register();
+        TechniqueWeaponLengths.register();
         VolumeLearnedTrigger.register();
         BookCompletedTrigger.register();
         CodexCompletedTrigger.register();
@@ -187,6 +192,7 @@ public final class TechniqueFabric implements ModInitializer {
         created.addInfusionListener(TechniqueInfusionStatuses.listener(server));
         TechniqueCastStatusSync.listen(server, created);
         TechniqueInputBuffer.start();
+        TechniqueAimAssist.start();
         created.addSoundListener(TechniqueSounds.listener(server));
         created.setEffectHandler(event -> {
             var intent = event.intent();
@@ -243,6 +249,7 @@ public final class TechniqueFabric implements ModInitializer {
         if (service != null) {
             TechniqueTissueEffects.of(player).suspend();
             TechniqueInputBuffer.clear(player.getUUID());
+            TechniqueAimAssist.forget(player.getUUID());
             service.cancelOnDisconnect(player.getUUID());
         }
     }
@@ -264,6 +271,23 @@ public final class TechniqueFabric implements ModInitializer {
                                         SharedSuggestionProvider.suggestResource(learnableIds(), builder))
                                 .executes(command -> learn(command.getSource(), targets.resolve(command),
                                         IdentifierArgument.getId(command, "id").toString())))));
+        // /meridian technique aim_assist on|off：本人的辅助瞄准偏好，记在服务端，缺省开。
+        MeridianCommands.register(MeridianCommands.Branch.TECHNIQUE, "aim_assist", MeridianCommands.PLAYER,
+                (node, context) -> {
+                    for (TechniqueAimAssist.Preference preference : TechniqueAimAssist.Preference.values()) {
+                        node.then(Commands.literal(preference.name().toLowerCase(Locale.ROOT))
+                                .executes(command -> aimAssist(command.getSource(), preference)));
+                    }
+                });
+    }
+
+    private static int aimAssist(CommandSourceStack source, TechniqueAimAssist.Preference preference)
+            throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        TechniqueAimAssist.prefer(player.getUUID(), preference);
+        String state = preference == TechniqueAimAssist.Preference.ON ? "开" : "关";
+        source.sendSuccess(() -> Component.literal("辅助瞄准：" + state), false /* broadcastToOps */);
+        return 1;
     }
 
     private static List<Identifier> learnableIds() {

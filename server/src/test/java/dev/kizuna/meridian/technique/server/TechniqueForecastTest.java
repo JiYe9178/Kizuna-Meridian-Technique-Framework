@@ -87,10 +87,10 @@ public class TechniqueForecastTest {
                 .setGrapple(Grapple.newBuilder().setMaximumDistance(meters(SHORT_REACH))).build();
         var shot = TechniqueEffect.newBuilder().setAtMillis(EARLY)
                 .setLaunchProjectile(LaunchProjectile.getDefaultInstance()).build();
-        assertEquals(new TechniqueForecasts.FirstHit(EARLY, LONG_REACH, true), firstHit(limb));
-        assertEquals(new TechniqueForecasts.FirstHit(EARLY, LONG_REACH, true), firstHit(leg));
-        assertEquals(new TechniqueForecasts.FirstHit(EARLY, SHORT_REACH, true), firstHit(grapple));
-        assertEquals(new TechniqueForecasts.FirstHit(EARLY, SHOT_REACH, false), firstHit(shot));
+        assertEquals(new TechniqueForecasts.FirstHit(EARLY, LONG_REACH, true, false), firstHit(limb));
+        assertEquals(new TechniqueForecasts.FirstHit(EARLY, LONG_REACH, true, false), firstHit(leg));
+        assertEquals(new TechniqueForecasts.FirstHit(EARLY, SHORT_REACH, true, false), firstHit(grapple));
+        assertEquals(new TechniqueForecasts.FirstHit(EARLY, SHOT_REACH, false, false), firstHit(shot));
         var weapon = TechniqueForecasts.firstHit(first()).orElseThrow();
         var strike = TechniqueForecasts.firstStrike(first()).orElseThrow();
         assertEquals(strike.millis(), weapon.millis());
@@ -108,7 +108,8 @@ public class TechniqueForecastTest {
         var toss = TechniqueEffect.newBuilder().setAtMillis(LATE).setThrow(Throw.getDefaultInstance()).build();
         var pose = TechniqueEffect.newBuilder().setAtMillis(0)
                 .setPresentation(PresentationEffect.getDefaultInstance()).build();
-        assertEquals(new TechniqueForecasts.FirstHit(EARLY, SHORT_REACH, true), firstHit(pose, lateFist, grapple, toss));
+        assertEquals(new TechniqueForecasts.FirstHit(EARLY, SHORT_REACH, true, false),
+                firstHit(pose, lateFist, grapple, toss));
         assertTrue(TechniqueForecasts.firstHit(hinted(pose, toss)).isEmpty());
         assertTrue(TechniqueForecasts.firstHit(definition()).isEmpty());
     }

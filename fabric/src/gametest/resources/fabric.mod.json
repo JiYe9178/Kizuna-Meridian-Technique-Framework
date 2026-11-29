@@ -12,6 +12,7 @@
   },
   "entrypoints": {
     "fabric-gametest": [
+      "dev.kizuna.meridian.technique.fabric.world.TechniqueWeaponReachGameTest",
       "dev.kizuna.meridian.technique.server.TechniqueServiceGameTest",
       "dev.kizuna.meridian.technique.server.TechniquePaymentOrganGameTest",
       "dev.kizuna.meridian.technique.server.TechniqueProjectileGameTest",
