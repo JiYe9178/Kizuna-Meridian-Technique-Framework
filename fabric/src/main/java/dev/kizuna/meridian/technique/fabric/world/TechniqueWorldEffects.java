@@ -428,7 +428,7 @@ public final class TechniqueWorldEffects {
             }
             if (damaged) {
                 TechniqueSounds.playAll(actor, target, hitSounds);
-                hitParticle(target, data.strike().getHitParticleId());
+                hitParticle(actor, target, data.strike().getHitParticleId());
                 report(effect, target, StrikeOutcome.HIT);
             } else if (blocked) {
                 report(effect, target, StrikeOutcome.BLOCKED);
@@ -482,14 +482,14 @@ public final class TechniqueWorldEffects {
         return enchanted * category.getBaseDamage().getValue();
     }
 
-    private static void hitParticle(LivingEntity target, String id) {
-        // 只在造成伤害的那个目标身上播放目录声明的简单粒子。
+    private static void hitParticle(LivingEntity actor, LivingEntity target, String id) {
+        // 只在造成伤害的那个目标身上播放目录声明的简单粒子；格斗特效只给出招的玩家本人看。
         if (id.isEmpty()) {
             return;
         }
         if (BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.parse(id)) instanceof SimpleParticleType particle) {
             Vec3 center = target.getBoundingBox().getCenter();
-            ((ServerLevel) target.level()).sendParticles(particle, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+            FightVfx.sendParticles(actor, particle, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         }
     }
 

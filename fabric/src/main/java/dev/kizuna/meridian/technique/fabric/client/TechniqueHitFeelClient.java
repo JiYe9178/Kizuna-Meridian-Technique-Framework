@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * 打中时的粒子：有血肉的溅血，骨头的出骨屑，铁的出火星，木头的出木屑；量随打得多重。
+ * 本机玩家打中时的粒子：有血肉的溅血，骨头的出骨屑，铁的出火星，木头的出木屑；量随打得多重。
  * 目标是什么料按实体类型标签认（meridian_technique:feel/bone、metal、wood），都不在的算血肉。
  * 配置关了血以后，血肉换成普通的冲击粒子。
  */
@@ -86,7 +86,8 @@ public final class TechniqueHitFeelClient {
     private static void show(HitFeel hit) {
         ClientLevel level = Minecraft.getInstance().level;
         boolean enabled = settings != null && settings.hitParticles();
-        if (level == null || !enabled || hit.getBlocked() || hit.getTier() == HitTier.HIT_TIER_UNSPECIFIED) {
+        if (level == null || !enabled || hit.getBlocked() || hit.getTier() == HitTier.HIT_TIER_UNSPECIFIED
+                || !FightVfxClient.shows(hit.getAttackerEntityId())) {
             return;
         }
         Entity target = level.getEntity(hit.getTargetEntityId());

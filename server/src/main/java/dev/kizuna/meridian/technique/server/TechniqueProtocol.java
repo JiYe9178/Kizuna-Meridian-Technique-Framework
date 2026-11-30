@@ -101,12 +101,18 @@ public final class TechniqueProtocol {
         return decodeHostReply(payload).response();
     }
 
-    /** 解码并校验过的宿主回执；身体回执带上校验时转好的快照，调用方不必把同一份身体再转一遍。 */
+    /**
+     * 宿主回执：字节回执解码校验时转好身体快照；进程内回执由宿主直接给按版本缓存的快照（TechniqueBodyCache）。
+     * 调用方只用这里的快照，不必把同一份身体再转一遍。
+     */
     public record HostReply(TechniqueHostResponse response, Optional<BodySnapshot> body) {
         public HostReply {
-            // 快照只来自这一份回执自己的身体字段，不跨回执保存。
+            // 身体回执必须带快照，其余结果不能带，免得目录把拒绝当成身体用。
             Objects.requireNonNull(response);
             Objects.requireNonNull(body);
+            if ((response.getResultCase() == TechniqueHostResponse.ResultCase.BODY) != body.isPresent()) {
+                throw new IllegalArgumentException("宿主回执的身体快照与结果类型不一致");
+            }
         }
     }
 
@@ -153,6 +159,16 @@ public final class TechniqueProtocol {
             }
             default -> throw TechniqueErrors.invalid("operation", "缺少或未知宿主操作");
         }
+    }
+
+    /**
+     * 进程内 inspect 回执的双手和宿主事实照字节回执同样校验；身体来自宿主已提交的快照，不再逐字段校验。
+     * 宿主在自己的拒绝处理里调用，校验失败和字节路径一样回内部故障。
+     */
+    public static void validateInspectFacts(HeldItems heldItems, TechniqueHostFacts facts) {
+        // 与 checkHostResponse 的身体分支同一套规则。
+        TechniqueHeldItems.validate(heldItems);
+        TechniqueInspection.validate(Objects.requireNonNull(facts));
     }
 
     public static void validateHostResponse(TechniqueHostResponse response) {

@@ -20,7 +20,7 @@ public record TechniqueFeelSettings(boolean hitParticles, boolean blood, boolean
             # 打中有血肉的目标时出不出血。关掉以后换成普通的冲击粒子。
             blood = true
 
-            # 打中或挨打时镜头要不要震一下。
+            # 自己出招打中时镜头要不要震一下（挨打和旁观不震）。
             camera_shake = true
 
             # 重击命中时视角要不要瞬间收窄再弹回。

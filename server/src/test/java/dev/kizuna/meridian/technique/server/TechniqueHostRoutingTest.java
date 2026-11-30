@@ -34,6 +34,8 @@ import static dev.kizuna.meridian.technique.server.Fixtures.request;
 import static dev.kizuna.meridian.technique.server.Fixtures.withProgress;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -435,6 +437,54 @@ public class TechniqueHostRoutingTest {
         assertEquals(CastPhase.FINISHED, progress.getLastCast().getEnding());
     }
 
+    @Test
+    public void inProcessInspectSkipsByteRoundTrip() {
+        // 宿主提供进程内 inspect 时，解析、tick 和收势都不再把身体编码成字节；施放结果与字节路径相同。
+        Endpoint owner = new Endpoint(learnedHost());
+        owner.local = true;
+        TechniqueService service = new TechniqueService(registry(definition()),
+                new TechniqueHostDirectory(List.of(owner)));
+        assertEquals(CastPhase.WARMUP, service.cast(ENTITY, request(owner.host.current(), "local")).getPhase());
+        owner.host.nowMillis = FINISHED_MILLIS;
+        service.tick();
+        var progress = TechniqueState.read(owner.host.current());
+        assertFalse(progress.hasActiveCast());
+        assertEquals(CastPhase.FINISHED, progress.getLastCast().getEnding());
+        assertEquals(0, owner.inspects);
+        assertTrue(owner.localInspects > 0);
+    }
+
+    @Test
+    public void bodyCacheConvertsOncePerRevision() {
+        // 同一版本反复读给同一份消息；提交推进版本后换成新身体的消息。
+        MemoryHost host = learnedHost();
+        var cache = new TechniqueBodyCache();
+        var first = cache.message(host.current());
+        assertSame(first, cache.message(host.current()));
+        assertSame(host.current(), cache.body(host.current()));
+        host.die();
+        var after = cache.message(host.current());
+        assertNotSame(first, after);
+        assertEquals(BodyProtobuf.toMessage(host.current()), after);
+    }
+
+    @Test
+    public void bodyCacheNeverServesBodyChangedWithoutRevision() {
+        // 有人改了身体却没推进版本：缓存不给旧身体，并记一次违约。
+        MemoryHost host = learnedHost();
+        var cache = new TechniqueBodyCache();
+        var original = host.current();
+        cache.message(original);
+        var message = BodyProtobuf.toMessage(original);
+        var vitality = message.getVitality().toBuilder().setAgeSeconds(message.getVitality().getAgeSeconds() + 1);
+        var changed = BodyProtobuf.fromMessage(message.toBuilder().setVitality(vitality).build());
+        assertEquals(original.revision(), changed.revision());
+        long before = TechniqueBodyCache.violations();
+        assertSame(changed, cache.body(changed));
+        assertEquals(BodyProtobuf.toMessage(changed), cache.message(changed));
+        assertEquals(before + 1, TechniqueBodyCache.violations());
+    }
+
     private static MemoryHost learnedHost() {
         // 每项测试独立一具已学会测试功法的身体。
         return new MemoryHost(withProgress(body(Shape.TENDRIL), progress(definition())));
@@ -445,9 +495,12 @@ public class TechniqueHostRoutingTest {
         private final MemoryHost host;
         private boolean claims = true;
         private boolean offersStamp;
+        private boolean local;
+        private final TechniqueBodyCache cache = new TechniqueBodyCache();
         private FailureCode inspectFailure = FailureCode.FAILURE_CODE_UNSPECIFIED;
         private int exchanges;
         private int inspects;
+        private int localInspects;
 
         private Endpoint(MemoryHost host) {
             // 身体和回执仍由真实 Framework 处理器保存。
@@ -481,6 +534,31 @@ public class TechniqueHostRoutingTest {
             var body = host.current();
             return Optional.of(new TechniqueBodyStamp(body.revision(),
                     Math.max(host.nowMillis, body.settledAt().elapsedMillis())));
+        }
+
+        @Override
+        public Optional<TechniqueProtocol.HostReply> inspect(UUID entityUuid) {
+            // 进程内读法：认领与失败码同字节路径，身体给按版本缓存的快照。
+            if (!local) {
+                return Optional.empty();
+            }
+            var response = TechniqueHostResponse.newBuilder().setRequestId("local");
+            if (!claims || !ENTITY.equals(entityUuid)) {
+                return Optional.of(new TechniqueProtocol.HostReply(response.setUnbound(true /* unbound */).build(),
+                        Optional.empty()));
+            }
+            localInspects++;
+            if (inspectFailure != FailureCode.FAILURE_CODE_UNSPECIFIED) {
+                RequestFailure failure = RequestFailure.newBuilder().setCode(inspectFailure).build();
+                return Optional.of(new TechniqueProtocol.HostReply(response.setFailure(failure).build(),
+                        Optional.empty()));
+            }
+            TechniqueHost.Inspection inspection = host.inspect();
+            response.setBody(cache.message(inspection.body()));
+            response.setHeldItems(inspection.heldItems());
+            response.setInspectFacts(inspection.facts());
+            return Optional.of(new TechniqueProtocol.HostReply(response.build(),
+                    Optional.of(cache.body(inspection.body()))));
         }
 
         private void route(TechniqueHostRequest request, TechniqueHostResponse.Builder response) {

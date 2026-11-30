@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** 通过 entrypoint 发现实体身体宿主，并把三类操作路由到唯一认领者。 */
 public final class TechniqueHostDirectory {
@@ -20,6 +21,7 @@ public final class TechniqueHostDirectory {
      * 认领宿主 inspect 失败时不等到期，当场确认；这个周期只管 inspect 一直成功时多久复查一次归属。
      */
     static final int CONFIRM_TICKS = 200;
+    private static final AtomicLong INSPECT_REQUESTS = new AtomicLong();
 
     private final List<TechniqueHostEntrypoint> entrypoints;
     /**
@@ -61,7 +63,7 @@ public final class TechniqueHostDirectory {
         // 用 inspect 探测认领关系，只有一个宿主返回身体时才发布路由。
         var claims = new ArrayList<Claim>();
         for (TechniqueHostEntrypoint entrypoint : entrypoints) {
-            TechniqueProtocol.HostReply reply = exchange(entrypoint, inspectRequest(entityId));
+            TechniqueProtocol.HostReply reply = inspect(entrypoint, entityUuid, entityId);
             if (reply.response().getResultCase() == TechniqueHostResponse.ResultCase.UNBOUND) {
                 continue;
             }
@@ -84,14 +86,14 @@ public final class TechniqueHostDirectory {
         // 向认领宿主 inspect 一次并记下成败；它回 UNBOUND 时作废路由，由调用方决定要不要重新探测。
         // 确认过期或这次 inspect 失败时，顺带把其余宿主问一遍：还有别人认领就作废路由。
         // 这里不抛多重认领：施放中的查询和清理不该被接线错误打断，下一次解析重新探测时照常报错。
-        TechniqueProtocol.HostReply reply = exchange(route.entrypoint, inspectRequest(entityId));
+        TechniqueProtocol.HostReply reply = inspect(route.entrypoint, entityUuid, entityId);
         if (reply.response().getResultCase() == TechniqueHostResponse.ResultCase.UNBOUND) {
             routes.remove(entityUuid, route);
             return reply;
         }
         route.inspectFailed = !answeredBody(reply);
         if (route.inspectFailed || tick - route.confirmedTick >= CONFIRM_TICKS) {
-            if (claimedByAnother(entityId, route)) {
+            if (claimedByAnother(entityUuid, entityId, route)) {
                 routes.remove(entityUuid, route);
             } else {
                 route.confirmedTick = tick;
@@ -100,13 +102,13 @@ public final class TechniqueHostDirectory {
         return reply;
     }
 
-    private boolean claimedByAnother(String entityId, Route route) {
+    private boolean claimedByAnother(UUID entityUuid, String entityId, Route route) {
         // 其余宿主都应回 UNBOUND；有一个不是，就是第二个认领者。
         for (TechniqueHostEntrypoint entrypoint : entrypoints) {
             if (entrypoint == route.entrypoint) {
                 continue;
             }
-            TechniqueProtocol.HostReply other = exchange(entrypoint, inspectRequest(entityId));
+            TechniqueProtocol.HostReply other = inspect(entrypoint, entityUuid, entityId);
             if (other.response().getResultCase() != TechniqueHostResponse.ResultCase.UNBOUND) {
                 return true;
             }
@@ -150,11 +152,21 @@ public final class TechniqueHostDirectory {
         return reply;
     }
 
+    private static TechniqueProtocol.HostReply inspect(TechniqueHostEntrypoint entrypoint, UUID entityUuid,
+                                                       String entityId) {
+        // 宿主有进程内读法就直接拿回执，不编码、不解析整具身体；没有实现才走字节 inspect。
+        Optional<TechniqueProtocol.HostReply> local = entrypoint.inspect(entityUuid);
+        if (local.isPresent()) {
+            return local.get();
+        }
+        return exchange(entrypoint, inspectRequest(entityId));
+    }
+
     private static TechniqueHostRequest inspectRequest(String entityId) {
-        // 探测请求不携带身体 ID，宿主只能按实体身份决定是否认领。
+        // 探测请求不携带身体 ID，宿主只能按实体身份决定是否认领；请求号进程内自增，只用来核对回显。
         return TechniqueHostRequest.newBuilder()
                 .setEntityUuid(entityId)
-                .setRequestId("technique_inspect_" + UUID.randomUUID())
+                .setRequestId("technique_inspect_" + INSPECT_REQUESTS.incrementAndGet())
                 .setInspect(true)
                 .build();
     }
@@ -205,7 +217,7 @@ public final class TechniqueHostDirectory {
             // 路由还指着这个宿主时经目录查询，成败和定期确认都记在路由上；路由已经换人或作废时只问自己。
             Route route = routes.get(entity);
             if (route == null || route.entrypoint != entrypoint) {
-                return exchange(entrypoint, inspectRequest(entityUuid));
+                return TechniqueHostDirectory.inspect(entrypoint, entity, entityUuid);
             }
             return ask(entity, entityUuid, route);
         }

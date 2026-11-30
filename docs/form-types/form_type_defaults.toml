@@ -1,26 +1,26 @@
 # 由 scripts/form_types.py --write 生成，不要手改。数值是对数正态的中心，σ 见 [sigma]。
 
 [sigma]
-"B" = 0.175
-"C" = 0.141
+"B" = 0.19
+"C" = 0.145
 "M" = 0.184
-"T" = 0.148
+"T" = 0.146
 "元价" = 0.252
-"B/C" = 0.118
-"起手" = 0.255
+"B/C" = 0.117
+"起手" = 0.27
 "冷却" = 0.165
 "距离" = 0.073
 
 [types.thrust]
 name = "直刺"
 [types.thrust.bands."快兵"]
-"B" = { center = 0.75, samples = 2, source = "自身 2 式" }
-"C" = { center = 3.75, samples = 2, source = "自身 2 式" }
+"B" = { center = 0.7, samples = 2, source = "自身 2 式" }
+"C" = { center = 3.7, samples = 2, source = "自身 2 式" }
 "M" = { center = 1.475, samples = 2, source = "自身 2 式" }
-"T" = { center = 0.379, samples = 2, source = "自身 2 式" }
+"T" = { center = 0.386, samples = 2, source = "自身 2 式" }
 "元价" = { center = 0.333, samples = 1, source = "样本不足，未借" }
-"B/C" = { center = 0.204, samples = 2, source = "自身 2 式" }
-"起手" = { center = 0.375, samples = 2, source = "自身 2 式" }
+"B/C" = { center = 0.188, samples = 2, source = "自身 2 式" }
+"起手" = { center = 0.35, samples = 2, source = "自身 2 式" }
 "冷却" = { center = 3.0, samples = 2, source = "自身 2 式" }
 "距离" = { center = 2.65, samples = 2, source = "自身 2 式" }
 [types.thrust.ai_hints]
@@ -35,13 +35,13 @@ missing = ["meridian_story:held_thrust", "meridian_story:wind_thrust"]
 [types.shield_thrust]
 name = "绕刺"
 [types.shield_thrust.bands."快兵"]
-"B" = { center = 0.75, samples = 1, source = "样本不足，暂借直刺" }
-"C" = { center = 3.75, samples = 1, source = "样本不足，暂借直刺" }
+"B" = { center = 0.7, samples = 1, source = "样本不足，暂借直刺" }
+"C" = { center = 3.7, samples = 1, source = "样本不足，暂借直刺" }
 "M" = { center = 1.475, samples = 1, source = "样本不足，暂借直刺" }
-"T" = { center = 0.379, samples = 1, source = "样本不足，暂借直刺" }
+"T" = { center = 0.386, samples = 1, source = "样本不足，暂借直刺" }
 "元价" = { center = 2.0, samples = 1, source = "样本不足，未借" }
-"B/C" = { center = 0.204, samples = 1, source = "样本不足，暂借直刺" }
-"起手" = { center = 0.375, samples = 1, source = "样本不足，暂借直刺" }
+"B/C" = { center = 0.188, samples = 1, source = "样本不足，暂借直刺" }
+"起手" = { center = 0.35, samples = 1, source = "样本不足，暂借直刺" }
 "冷却" = { center = 3.0, samples = 1, source = "样本不足，暂借直刺" }
 "距离" = { center = 2.65, samples = 1, source = "样本不足，暂借直刺" }
 [types.shield_thrust.ai_hints]
@@ -56,13 +56,13 @@ missing = ["meridian_piglin_sword:wind_around"]
 [types.quiver_thrust]
 name = "抖刺"
 [types.quiver_thrust.bands."快兵"]
-"B" = { center = 0.75, samples = 1, source = "样本不足，暂借直刺" }
-"C" = { center = 3.75, samples = 1, source = "样本不足，暂借直刺" }
+"B" = { center = 0.7, samples = 1, source = "样本不足，暂借直刺" }
+"C" = { center = 3.7, samples = 1, source = "样本不足，暂借直刺" }
 "M" = { center = 1.475, samples = 1, source = "样本不足，暂借直刺" }
-"T" = { center = 0.379, samples = 1, source = "样本不足，暂借直刺" }
+"T" = { center = 0.386, samples = 1, source = "样本不足，暂借直刺" }
 "元价" = { center = 2.0, samples = 1, source = "样本不足，未借" }
-"B/C" = { center = 0.204, samples = 1, source = "样本不足，暂借直刺" }
-"起手" = { center = 0.375, samples = 1, source = "样本不足，暂借直刺" }
+"B/C" = { center = 0.188, samples = 1, source = "样本不足，暂借直刺" }
+"起手" = { center = 0.35, samples = 1, source = "样本不足，暂借直刺" }
 "冷却" = { center = 3.0, samples = 1, source = "样本不足，暂借直刺" }
 "距离" = { center = 2.65, samples = 1, source = "样本不足，暂借直刺" }
 [types.quiver_thrust.ai_hints]
@@ -633,7 +633,7 @@ name = "位移"
 "B" = { center = 0.65, samples = 1, source = "样本不足，未借" }
 "C" = { center = 3.65, samples = 1, source = "样本不足，未借" }
 "B/C" = { center = 0.178, samples = 1, source = "样本不足，未借" }
-"起手" = { center = 0.2, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.1, samples = 1, source = "样本不足，未借" }
 "冷却" = { center = 3.0, samples = 1, source = "样本不足，未借" }
 [types.side_step.ai_hints]
 "minimum_distance" = 0.0
@@ -672,12 +672,18 @@ name = "增益"
 "B/C" = { center = 0.028, samples = 1, source = "样本不足，未借" }
 "起手" = { center = 0.8, samples = 1, source = "样本不足，未借" }
 "冷却" = { center = 40.0, samples = 1, source = "样本不足，未借" }
+[types.buff.bands."重兵"]
+"B" = { center = 0.5, samples = 1, source = "样本不足，未借" }
+"C" = { center = 30.5, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.016, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.5, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 30.0, samples = 1, source = "样本不足，未借" }
 [types.buff.bands."另列"]
-"B" = { center = 3.8, samples = 10, source = "自身 10 式" }
-"C" = { center = 28.65, samples = 10, source = "自身 10 式" }
-"B/C" = { center = 0.134, samples = 10, source = "自身 10 式" }
-"起手" = { center = 1.7, samples = 10, source = "自身 10 式" }
-"冷却" = { center = 26.25, samples = 10, source = "自身 10 式" }
+"B" = { center = 4.3, samples = 9, source = "自身 9 式" }
+"C" = { center = 26.8, samples = 9, source = "自身 9 式" }
+"B/C" = { center = 0.16, samples = 9, source = "自身 9 式" }
+"起手" = { center = 1.8, samples = 9, source = "自身 9 式" }
+"冷却" = { center = 22.5, samples = 9, source = "自身 9 式" }
 [types.buff.ai_hints]
 "maximum_hp_ratio" = 1.0
 [types.buff.ai_hints_notes]
@@ -709,12 +715,18 @@ source = "成员共同部分"
 
 [types.mobility]
 name = "轻身"
+[types.mobility.bands."重兵"]
+"B" = { center = 0.6, samples = 1, source = "样本不足，未借" }
+"C" = { center = 8.6, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.07, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.6, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 8.0, samples = 1, source = "样本不足，未借" }
 [types.mobility.bands."另列"]
-"B" = { center = 0.54, samples = 2, source = "自身 2 式" }
-"C" = { center = 6.04, samples = 2, source = "自身 2 式" }
-"B/C" = { center = 0.104, samples = 2, source = "自身 2 式" }
-"起手" = { center = 0.44, samples = 2, source = "自身 2 式" }
-"冷却" = { center = 5.5, samples = 2, source = "自身 2 式" }
+"B" = { center = 0.48, samples = 1, source = "样本不足，未借" }
+"C" = { center = 3.48, samples = 1, source = "样本不足，未借" }
+"B/C" = { center = 0.138, samples = 1, source = "样本不足，未借" }
+"起手" = { center = 0.28, samples = 1, source = "样本不足，未借" }
+"冷却" = { center = 3.0, samples = 1, source = "样本不足，未借" }
 [types.mobility.ai_hints]
 "category_weight" = 1.5
 "maximum_distance" = 24.0

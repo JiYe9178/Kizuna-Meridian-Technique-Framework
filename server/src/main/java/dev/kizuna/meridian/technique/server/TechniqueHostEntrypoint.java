@@ -21,4 +21,14 @@ public interface TechniqueHostEntrypoint {
         // 默认不提供，旧宿主的行为不变。
         return Optional.empty();
     }
+
+    /**
+     * 可选的进程内 inspect：认领条件、时间结清、死后恢复都与字节 inspect 完全相同，
+     * 只是回执不经编码，身体直接给宿主按版本缓存的快照（见 TechniqueBodyCache）。
+     * 不认领、拒绝也放在回执里，结果类型与字节回执一致；返回空表示没有实现，目录退回 exchange。
+     */
+    default Optional<TechniqueProtocol.HostReply> inspect(UUID entityUuid) {
+        // 默认不提供，旧宿主照旧走字节交换。
+        return Optional.empty();
+    }
 }

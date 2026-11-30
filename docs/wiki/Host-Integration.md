@@ -254,6 +254,19 @@ Threatening 对这三种都停生物大脑，保留重力和击退。
 身体已死、尚未绑定、寿元会在这个时钟之前到期（结清会停在死亡点）或拿不准时返回空，服务退回 `inspect`。不实现这个方法的宿主行为不变。
 安静 tick 期间身体不被结清，流逝的时间在下一次 `inspect` 时一并补算。
 
+**进程内 `inspect(entityUuid)`**：`TechniqueHostEntrypoint` 的可选方法。认领条件、时间结清、死后恢复都与字节 `inspect`
+完全相同，只是回执（`TechniqueProtocol.HostReply`）不经编码和解析，身体直接给宿主手里的快照。实现了它的宿主，
+目录的探测、解析和每次 `inspect` 都走这条路，不再把整具身体编码成字节再解回来；返回空的宿主照旧走 `exchange`。
+活动提交和效果仍走字节协议。宿主实现的要求：
+
+- 不认领回 `UNBOUND`、拒绝回 `FAILURE`，与字节回执同一套结果；`BODY` 回执必须带快照，其余结果不能带。
+- 身体快照和回执里的协议消息用 `TechniqueBodyCache` 按身体 ID 和 revision 缓存：同一版本只转一次消息，之后直接给缓存。
+  一份缓存只对应一具身体（一个 Store 里的一个身体 ID），随宿主的身体对象存亡；读档、换 Store 换新对象。
+- 正确性靠 Framework 的约定：身体每提交一次 revision 加一，Store 换上一份新的不可变快照。缓存命中时再核对快照对象，
+  版本相同而对象和内容都变了，说明有一处写身体没推进版本：缓存照样换成当前身体，记一次违约
+  （`TechniqueBodyCache.violations()`）并报错，宿主的回归用例据此断言没有漏推版本的写入。
+- 双手和宿主事实在宿主自己的拒绝处理里用 `TechniqueProtocol.validateInspectFacts` 校验，失败与字节路径一样回内部故障。
+
 所有调用必须与该身体的其他事件串行。拒绝抛 `TechniqueErrors.HostRejected`，包含原始 Framework 失败码；
 不确定的存储结果由调用方用原 `cast_id` 重试，不允许换 ID 再扣一次。
 身份和身体归属必须由宿主认证，不能从客户端请求中的身体 ID 推导权限。
