@@ -42,6 +42,62 @@
 旧存档没有 `sustained`，旧状态消息没有 `end_times_unknown`，两者均保持有限式语义。
 新内容启用前客户端须支持未知边界；持续说明暂留 `technique.meridian_technique.sustained_details` 文案占位。
 
+## 逐式练招：经验、等级与倍率
+
+每式五级，玩家和 NPC 共用一张表（`TechniquePractice`）：
+
+| 等级 | 累计经验 | 威力倍率 |
+| --- | ---: | ---: |
+| 一 · 入手 | 0 | ×1.00 |
+| 二 · 渐熟 | 300 | ×1.05 |
+| 三 · 得力 | 900 | ×1.10 |
+| 四 · 精熟 | 2,100 | ×1.16 |
+| 五 · 纯熟 | 4,200 | ×1.22 |
+
+**哪些式能练。** `TechniquePractice.kind(definition)` 按目录效果分类，其余辅助式这次不开放：
+
+- 攻击式：有伤人打击（`weapon_strike`，不含只钉不打的 `pin_target`；`limb_strike`、`leg_strike`、`bound_arm_cut`）。
+  起手锁定的倍率乘进下发意图里打击的 `multiplier`，宿主照常按它算剂量；投射物、擒摔不乘。
+- 守式：没有打击而有 `guard`。挡掉的份额 `1 − damage_multiplier` 乘倍率，冻结进 `sustained.guard`，
+  伤害附属读到的就是练过的值；放大后封顶 80%，目录原值已经超过 80% 的守式保持原值。
+- 纯步法：只有 `impulse`，外加表现、声音、组织曲线或做功。起手时记下这一步起手做功的焦耳数（功率 × 时长之和）
+  `practice.step_start_joules`。有效闪避后在 `TechniqueProgress.step_refund_joules` 留下
+  `起手做功 × 5% × 该步锁定的倍率`，下一次纯步法起手按同一比例缩短各笔做功的时长、少付这么多，以当次所付为限，随即清除。
+
+**倍率在起手锁定。** `ActiveCast.practice=34`（`CastPractice`）保存 `power_multiplier`，本次施放各段打击、守式和返还都用它；
+中途入账升级不改本次。旧存档没有 `practice`，按一级。等级倍率和各种增益相乘，增益天花板只管增益，不管这一乘。
+
+**有效使用由服务端裁定。** 宿主把结算事实交给 `TechniqueService.recordPractice(Observation)`，
+服务先排队，下一次 `tick()` 再按施放者身体裁定并提交，不在别人的提交里嵌套写身体。事实与式的类别必须对得上：
+
+| 事实 `TechniquePractice.Fact` | 认的式 | 谁报 |
+| --- | --- | --- |
+| `STRIKE_LANDED` 打中合法敌手并造成伤害 | 攻击式 | `reportStrike(HIT)` 自动转成这一条：兵器执行器 `TechniqueWorldEffects` 和肢击执行器都报 |
+| `STRIKE_CAUGHT` 被对手的守式接住 | 攻击式 | `reportStrike(CAUGHT)`，或伤害宿主在守式结算后直接报 |
+| `GUARD_PREVENTED` 守式实际减伤 | 守式 | 伤害宿主（人体）在受伤结算后报 |
+| `STEP_EVADED` 从原本会被打中的位置避开 | 纯步法 | `TechniqueDodges` 在每一击选完目标后报 |
+
+同一施放的同一对手只记一次，名单至多 8 人。收势时（正常收势、打断、取消、被承接替下都算）入一次经验：
+取名单里第一位本场还有额度的对手，经验加 `EXPERIENCE_PER_USE`。
+每次应为 50 加本人资质，NPC 一律按资质 50；资质读数合进主线前都按 50 算，即 100。
+挥空、空架、没人出手时的走步都没有事实，得零。
+
+**同一场同一式同一对手最多五次。** `TechniqueProgress.practice_bouts=12` 按「式、对手」记本场计次与最近一次的身体时刻；
+两次有效使用相隔超过五分钟（施放者身体时钟）就从新的一场算起；额度满后的有效使用零入账，但仍把这一场往后延。
+计次至多 64 条，超出先丢最早的。师父受理的对练按本人在线日刷新额度，留给师门课接入。
+
+**收势后才到的事实。** 纯步法的闪避可能晚于这一步收势：`LastCast.practice=7` 保留收势时的练招记录，
+迟到的事实对上 `LastCast.cast_id` 就当场入账一次，`settled` 之后不再收。
+
+**老档。** `KnownTechnique` 没有 `experience` 时按 `round(proficiency × 4200)` 折算：零映为一级，0.5 折成 2100（四级）。
+折算值在下一次入账时写成显式经验，同时把 `proficiency` 改写为新的比例，之后不再从熟练度重算。新学的式从显式零经验起。
+
+**档案给定的起始等级。** `TechniqueService.raisePractice(uuid, techniqueIds, level)` 把这些式里有学会记录、
+开放练级的已学最高版本经验补到该级门槛，一次提交；已经更高的不降，天生式和不开放练级的式跳过，没有要补的不写身体。
+NPC 档案用它定起点：生人按档位凡人一级、游炁二级、真炁三级，陈恪四级。
+`TechniqueService.setPractice(uuid, techniqueId, level)` 供测试和调试把一式定在某级门槛，可升可降。
+读数用 `TechniquePractice.standing(progress, definition)`，不开放练级的式和没有学会记录的天生式没有读数。
+
 ## 周期方块效果、巫药事实与动作速度
 
 - `BlockWork` 声明处理器 ID、非空且不重复的目标方块标签、正数米制距离、推进间隔与持续时间。
@@ -185,7 +241,7 @@ Framework 的标签是开放字符串，没有标签注册或模板枚举 API。
 | 移动限速 | `TechniqueDefinition.movement_speed_multiplier=14` 为可选 double，[0,1]，缺省 1；起手至收势有效，0 表示站定且不缩放冲量 |
 | 施放中右键 | `TechniqueDefinition.allow_use_while_casting=15` 为 bool，缺省 false：宿主在施放中拦下玩家右键（用物品、放方块、与方块或实体交互），与左键同处同条件；需要右键的式（如服药）写 true 放行 |
 | AI 提示 | 距离 `METER`：[0, 1024]，最小不大于最大；HP/真元阈值、战斗情境权重为 `RATIO`：[0, 1] 或 [0, 100]；腿力门槛为 `NEWTON` |
-| 熟练度 | `RATIO`：[0, 1]，仅保存供未来 AI 使用，不改变费用、时长或效果 |
+| 熟练度与经验 | `KnownTechnique.experience=5` 是累计练招经验 [0, 1e9]；`proficiency` 为经验占满级门槛 4200 的比例（封顶 1），只供 AI 选式权重读取。等级倍率只改剂量、守式挡掉的份额与步法返还，不改费用、时长、范围或判定，见下文「逐式练招」 |
 | 目录规模 | 最多 1024 个精确功法版本；单目录最多 1024 个模板引用；每功法真元/做功各最多 32 项；效果中非声音效果最多 32 项，`sound` 不计入、另计最多 64 项 |
 | 传输与存档 | 载荷最多 1 MiB，解码嵌套最多 32 层；进度含 Any 包装最多 64 KiB |
 
@@ -481,7 +537,7 @@ oneof 编号固定为 `inspect=10`、`activity=11(BodyActivity)`、`effect=12(Ef
 
 阶段 4 的 `TechniqueSelector` 先检查成功绑定、可支付、冷却和距离，再按类别权重、情境函数和熟练度
 计算权重。候选按功法精确版本稳定排序后使用调用方提供的 `Random` 抽样；零权重或没有候选返回空。
-熟练度只影响这一权重，不改变费用、曲线和施放时长。
+熟练度只影响这一权重，不改变费用、曲线和施放时长；练招入账后它随经验同步为归一化比例，选择器读法不变。
 选择器的外部可用性数据应把 `cooldowns` 与 `curve_ends` 的最大值作为同式可再次施放时刻，
 并在 `affordable` 中反映持物等宿主预检；施放入口仍会再次校验。
 宿主读候选时可用 `TechniqueAvailability` 的两项只读预检，都要先完成身体绑定，再读同一快照，不提交任何候选：

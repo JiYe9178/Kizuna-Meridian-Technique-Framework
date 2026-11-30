@@ -1158,9 +1158,12 @@ message CastOutcome {
 }
 message KnownTechnique {
   TechniqueReference technique = 1;
-  Quantity proficiency = 2; // RATIO，[0, 1]，只供未来 AI 权重使用
+  // RATIO，[0, 1]。有 experience 时等于经验占满级门槛的比例（封顶 1），供 AI 选式权重读取；不改数值。
+  Quantity proficiency = 2;
   string source = 3; // namespace:path，可信学会来源
   optional int64 learned_millis = 4;
+  // 累计练招经验，[0, 1e9]。缺省是旧档：按 proficiency × 满级门槛折算一次，下次入账时写成显式值。
+  optional int64 experience = 5;
 }
 message ActiveCast {
   CastRequest request = 1;
@@ -1192,6 +1195,22 @@ message ActiveCast {
   optional double tempo_multiplier = 24; // 起手冻结的最慢组织动作速度
   SustainedCast sustained = 32; // 缺省保持有限施放；结束时刻未定时 active_end/recovery_end 固定为 0
   BlockedAttack consumed_blocked_attack = 33; // 承接起手暂存的事实；取消时恢复
+  // 开放练级的式起手时锁定的等级倍率与本次已裁定的有效使用；缺省（旧档、不开放练级的式）按一级、未用。
+  CastPractice practice = 34;
+}
+// 一次施放的练招记录：倍率在起手锁定，经验在收势时入账；一个施放号至多入账一次，多段、多目标合计一次。
+message CastPractice {
+  double power_multiplier = 1; // [1, 2]；打击乘进剂量，守式已乘进 sustained.guard，纯步法乘返还量
+  double step_start_joules = 2; // 纯步法起手做功的焦耳数（功率 × 时长之和），返还的基数；其他式为 0
+  repeated string opponent_uuids = 3; // 依次得到裁定的对手，0–8 个、不重复；入账时取第一位本场还有额度的
+  bool settled = 4; // 已入账（含本场额度已满的零入账）；之后到的事实不再计
+}
+// 同一式对同一对手的本场计次。两次入账相隔超过一场的间隔，就从新的一场算起。
+message PracticeBout {
+  string technique_id = 1;
+  string opponent_uuid = 2;
+  int32 count = 3; // [1, 5]，本场已入账次数
+  int64 last_millis = 4; // 最近一次入账的身体时刻
 }
 // 持续施放的冻结参数与首次收势事实；仅保存在 ActiveCast，不另存一份可修改的守状态。
 message SustainedCast {
@@ -1210,6 +1229,7 @@ message LastCast {
   int64 recovery_end_millis = 4; // 保留正常边界，提前承接不提前开始前式冷却
   bool guard_contact = 6; // 守方正常收势后的一次还击资格
   CastPhase ending = 5; // 只有 FINISHED 可用于收势后的承接
+  CastPractice practice = 7; // 收势时的练招记录；纯步法的闪避事实可能晚于收势到达，据此入账一次
 }
 // 身体上的附行，一身至多一个；按身体时钟在查询时判断到期，不主动清除。
 message ActiveInfusion {
@@ -1230,4 +1250,7 @@ message TechniqueProgress {
   BlockedAttack blocked_attack = 9; // 最近一次可信阻挡；承接成功起手时原子消费
   string released_bind_cast_id = 10;
   int64 bind_release_millis = 11;
+  repeated PracticeBout practice_bouts = 12; // 至多 64 条；超出时先丢最早的一条
+  // 有效闪避后留给下一次纯步法起手的返还焦耳数，(0, 1e9]；那次起手少付这么多（以所付为限），随即清除。
+  optional double step_refund_joules = 13;
 }

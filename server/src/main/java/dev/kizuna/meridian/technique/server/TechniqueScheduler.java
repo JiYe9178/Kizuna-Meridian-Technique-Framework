@@ -443,8 +443,12 @@ public final class TechniqueScheduler {
     private static WeaponStrikeIntent weaponStrike(ActiveCast active, WeaponStrike strike,
                                                    List<SoundCue> hitSounds) {
         // 保存起手的书级规则，打击时由宿主结合当前物品解释；目标声音随该击在每个受伤目标处播放。
+        // 打击倍率乘上起手锁定的等级倍率，宿主照常按它算剂量。
+        WeaponStrike leveled = strike.toBuilder()
+                .setMultiplier(TechniquePractice.scaled(strike.getMultiplier(), active))
+                .build();
         return WeaponStrikeIntent.newBuilder()
-                .setStrike(strike)
+                .setStrike(leveled)
                 .setHeldItemRules(active.getHeldItemRules())
                 .addAllHitSounds(hitSounds)
                 .build();
@@ -452,9 +456,12 @@ public final class TechniqueScheduler {
 
     private static LegStrikeIntent legStrike(ActiveCast active, LegStrike strike,
                                              List<SoundCue> hitSounds) {
-        // 腿击只携带书级靴子规则，不携带手持规则或选定手位。
+        // 腿击只携带书级靴子规则，不携带手持规则或选定手位；倍率乘上起手锁定的等级倍率。
+        LegStrike leveled = strike.toBuilder()
+                .setMultiplier(TechniquePractice.scaled(strike.getMultiplier(), active))
+                .build();
         return LegStrikeIntent.newBuilder()
-                .setStrike(strike)
+                .setStrike(leveled)
                 .setLegRules(active.getLegRules())
                 .addAllHitSounds(hitSounds)
                 .build();
@@ -462,9 +469,12 @@ public final class TechniqueScheduler {
 
     private static LimbStrikeIntent limbStrike(ActiveCast active, LimbStrike strike,
                                                List<SoundCue> hitSounds) {
-        // 肢击按出力肢带上起手保存的书级规则：出拳掌带拳掌规则，出腿带鞋规则。
+        // 肢击按出力肢带上起手保存的书级规则：出拳掌带拳掌规则，出腿带鞋规则；倍率乘上起手锁定的等级倍率。
+        LimbStrike leveled = strike.toBuilder()
+                .setMultiplier(TechniquePractice.scaled(strike.getMultiplier(), active))
+                .build();
         LimbStrikeIntent.Builder intent = LimbStrikeIntent.newBuilder()
-                .setStrike(strike)
+                .setStrike(leveled)
                 .addAllHitSounds(hitSounds);
         if (strike.getLimbCase() == LimbStrike.LimbCase.ARM) {
             intent.setArmRules(active.getArmRules());

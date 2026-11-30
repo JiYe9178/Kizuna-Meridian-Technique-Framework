@@ -13,6 +13,8 @@ import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.WeaponStrike;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.WeaponHeatProfile;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.WeaponStrikeIntent;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages;
+import dev.kizuna.meridian.technique.server.TechniqueService.StrikeOutcome;
+import dev.kizuna.meridian.technique.server.TechniqueService.StrikeReport;
 import dev.kizuna.meridian.technique.server.TechniqueStrikeTargets;
 import dev.kizuna.meridian.technique.fabric.TechniqueFabric;
 import java.util.ArrayList;
@@ -135,13 +137,18 @@ public final class TechniqueWorldEffects {
         WeaponStrike strike = data.strike();
         List<LivingEntity> candidates = strikeCandidates(effect, strike, hits, pull);
         List<String> selected = selectTargets(strike, hits, candidates);
-        List<SoundCue> hitSounds = effect.getWeaponStrike().getHitSoundsList();
         List<String> struck = candidates.stream()
                 .map(LivingEntity::getStringUUID)
                 .filter(selected::contains)
                 .toList();
+        if (!strike.getReleaseBoundArm() && !strike.getCutBoundArm()) {
+            float facing = frozenFacing(hits);
+            TechniqueDodges.resolve(actor, effect, hostile,
+                    (target, origin) -> TechniqueWorldTargets.wouldStrike(actor, strike, facing, target, origin),
+                    candidates);
+        }
         var scope = new TechniqueStrikeScope.Strike(effect, data.stack(), struck, data.source());
-        Runnable hitWork = () -> hitTargets(candidates, selected, hits, data, hitSounds);
+        Runnable hitWork = () -> hitTargets(candidates, selected, hits, data, effect);
         Runnable strikeWork = () -> work.execute(actor, data.source(),
                 () -> TechniqueStrikeScope.run(scope, hitWork));
         if (pull.isPresent()) {
@@ -167,12 +174,17 @@ public final class TechniqueWorldEffects {
         return facing;
     }
 
+    private float frozenFacing(CastHits hits) {
+        // 本次施放钉过目标或走过定距短移的，沿当时冻结的朝向；否则取此刻朝向。
+        if (hits.facing != null) {
+            return hits.facing;
+        }
+        return actor.getYRot();
+    }
+
     private List<LivingEntity> facingCandidates(WeaponStrike strike, CastHits hits) {
         // 本次施放钉过目标或走过定距短移的，扇区沿当时冻结的朝向；查钉的一击只留下原目标。
-        float facing = actor.getYRot();
-        if (hits.facing != null) {
-            facing = hits.facing;
-        }
+        float facing = frozenFacing(hits);
         List<LivingEntity> inSector = TechniqueWorldTargets.candidates(actor, strike, hostile, facing);
         if (!strike.hasPinnedDrift()) {
             return inSector;
@@ -388,9 +400,11 @@ public final class TechniqueWorldEffects {
     }
 
     private void hitTargets(List<LivingEntity> candidates, List<String> selected, CastHits hits, StrikeData data,
-                            List<SoundCue> hitSounds) {
+                            EffectIntent effect) {
         // 先登记本次尝试命中，盾挡或目标免疫也不能让同组再击中同一目标；目标声音只在真正受伤的目标处响。
         // 26.2 的服务端受伤入口是 hurtServer，击退也带上本次来源和剂量。
+        // 结算后报给功法服务：受了伤是打中，没受伤而举盾挡着是被盾挡下；被守式整个接住由伤害宿主另报。
+        List<SoundCue> hitSounds = effect.getWeaponStrike().getHitSoundsList();
         Set<String> group = hits.groups.computeIfAbsent(data.strike().getDedupGroup(), id -> new HashSet<>());
         group.addAll(selected);
         for (LivingEntity target : candidates) {
@@ -415,7 +429,19 @@ public final class TechniqueWorldEffects {
             if (damaged) {
                 TechniqueSounds.playAll(actor, target, hitSounds);
                 hitParticle(target, data.strike().getHitParticleId());
+                report(effect, target, StrikeOutcome.HIT);
+            } else if (blocked) {
+                report(effect, target, StrikeOutcome.BLOCKED);
             }
+        }
+    }
+
+    private void report(EffectIntent effect, LivingEntity target, StrikeOutcome outcome) {
+        // 只有带功法身份的意图才报；空挥不报。
+        if (effect.hasTechnique()) {
+            var report = new StrikeReport(effect.getCastId(), effect.getTechnique(), actor.getUUID(),
+                    target.getUUID(), outcome);
+            TechniqueFabric.service().reportStrike(report);
         }
     }
 

@@ -78,6 +78,7 @@ public final class TechniqueState {
             throw TechniqueErrors.invalid(KEY, "进度版本不支持、记录数量或载荷大小超限");
         }
         validateKnown(progress.getKnownList());
+        TechniquePractice.validate(progress);
         String released = progress.getReleasedBindCastId();
         long releaseMillis = progress.getBindReleaseMillis();
         if (!released.isEmpty()) {

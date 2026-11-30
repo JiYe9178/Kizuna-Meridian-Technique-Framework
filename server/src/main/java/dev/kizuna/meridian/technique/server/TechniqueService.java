@@ -30,7 +30,9 @@ import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.TechniqueRefe
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.TechniqueVolume;
 import dev.kizuna.meridian.technique.protocol.pb.TechniqueMessages.Unit;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,6 +59,9 @@ public final class TechniqueService {
     private static final long NOT_STAGGERED_MILLIS = Long.MIN_VALUE;
     private static final long MAX_STAGGER_MILLIS = 60_000;
     private static final int MAX_BLOCKED_ATTACK_SUBMISSIONS = 3;
+    private static final String PRACTICE_PREFIX = "technique_practice_";
+    private static final String PRACTICE_LEVEL_PREFIX = "technique_practice_level_";
+    private static final int MAX_PENDING_PRACTICE = 1024;
 
     private final TechniqueRegistry registry;
     private final TechniqueHostDirectory hosts;
@@ -72,6 +77,7 @@ public final class TechniqueService {
     private final List<Consumer<InfusionBegan>> infusionListeners = new ArrayList<>();
     private final List<Consumer<SoundDue>> soundListeners = new ArrayList<>();
     private final List<Consumer<StrikeReport>> strikeListeners = new ArrayList<>();
+    private final List<TechniquePractice.Observation> pendingPractice = new ArrayList<>();
     private TechniqueEffectHandler effectHandler;
     private final List<BiPredicate<UUID, CastRequest>> castGuards = new ArrayList<>();
     private final List<BiFunction<UUID, CastRequest, Optional<String>>> castChecks = new ArrayList<>();
@@ -591,6 +597,7 @@ public final class TechniqueService {
         // 每 tick 只推进已成功施放的实体，不按毫秒轮询世界；僵直按各自身体时钟到期。
         hosts.tick();
         processLifecycleCleanups();
+        processPractice();
         for (UUID entityUuid : List.copyOf(sessions.keySet())) {
             Session session = sessions.get(entityUuid);
             if (session != null) {
@@ -1086,6 +1093,152 @@ public final class TechniqueService {
                 // 统计失败只影响附属的计数，打击已经由宿主结算。
             }
         }
+        if (report.outcome() == StrikeOutcome.HIT) {
+            recordPractice(new TechniquePractice.Observation(report.casterUuid(), report.castId(),
+                    report.targetUuid(), TechniquePractice.Fact.STRIKE_LANDED));
+        } else if (report.outcome() == StrikeOutcome.CAUGHT) {
+            recordPractice(new TechniquePractice.Observation(report.casterUuid(), report.castId(),
+                    report.targetUuid(), TechniquePractice.Fact.STRIKE_CAUGHT));
+        }
+    }
+
+    public void recordPractice(TechniquePractice.Observation observation) {
+        // 宿主在打击、受伤结算中交回事实；先排队，下一次服务 tick 再写身体，不在别人的提交过程中嵌套提交。
+        Objects.requireNonNull(observation);
+        if (pendingPractice.size() < MAX_PENDING_PRACTICE) {
+            pendingPractice.add(observation);
+        }
+    }
+
+    private void processPractice() {
+        // 逐条按施放者身体裁定；宿主暂缺或施放已不对得上的事实直接丢弃。
+        var pending = List.copyOf(pendingPractice);
+        pendingPractice.clear();
+        for (TechniquePractice.Observation observation : pending) {
+            hosts.resolve(observation.practitionerUuid())
+                    .ifPresent(host -> commitPractice(host, observation));
+        }
+    }
+
+    private void commitPractice(TechniqueHost host, TechniquePractice.Observation observation) {
+        // 与阻挡事实同一条提交路：版本冲突时重读身体再试，裁定为不计时不写。
+        String requestId = PRACTICE_PREFIX + practiceRequestId(observation);
+        for (int attempt = 0; attempt < MAX_BLOCKED_ATTACK_SUBMISSIONS; attempt++) {
+            BodySnapshot body;
+            try {
+                body = host.inspect().body();
+            } catch (TechniqueErrors.HostRejected rejected) {
+                return;
+            }
+            if (body.vitality().dead()) {
+                return;
+            }
+            TechniqueProgress progress = TechniqueState.read(body);
+            Optional<TechniqueProgress> updated = practiceUpdate(progress, observation, body);
+            if (updated.isEmpty()) {
+                return;
+            }
+            BodyActivity activity = progressActivity(updated.orElseThrow());
+            try {
+                var submission = new TechniqueHost.Submission(requestId, body.revision(), activity);
+                validateCommit(body, activity, host.submit(submission));
+                return;
+            } catch (TechniqueErrors.HostRejected rejected) {
+                if (rejected.failure() != FailureCode.REVISION_CONFLICT) {
+                    return;
+                }
+            }
+        }
+    }
+
+    private Optional<TechniqueProgress> practiceUpdate(TechniqueProgress progress,
+                                                       TechniquePractice.Observation observation, BodySnapshot body) {
+        // 按事实所指的那次施放取目录定义，判断这一式属于哪一类、认不认这种事实。
+        TechniqueReference technique = TechniqueReference.getDefaultInstance();
+        if (progress.getActiveCast().getRequest().getCastId().equals(observation.castId())) {
+            technique = progress.getActiveCast().getRequest().getTechnique();
+        } else if (progress.getLastCast().getCastId().equals(observation.castId())) {
+            technique = progress.getLastCast().getTechnique();
+        }
+        Optional<TechniqueDefinition> definition = registry.find(technique);
+        if (definition.isEmpty()) {
+            return Optional.empty();
+        }
+        var kind = TechniquePractice.kind(definition.orElseThrow());
+        return TechniquePractice.observe(progress, kind, observation, body.settledAt().elapsedMillis());
+    }
+
+    private static String practiceRequestId(TechniquePractice.Observation observation) {
+        // 施放、对手和事实种类定出有界且可重试的请求身份。
+        String identity = observation.castId() + "/" + observation.opponentUuid() + "/" + observation.fact();
+        return UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    public void raisePractice(UUID entityUuid, Collection<String> techniqueIds, int level) {
+        // 档案给定的起始等级：这些式里有学会记录、开放练级的，把已学最高版本的经验补到该级门槛。
+        // 已经练得更高的不降；天生式没有学会记录、不开放练级的式没有等级，都跳过。
+        long target = TechniquePractice.threshold(level);
+        TechniqueHost host = requireHost(entityUuid);
+        BodySnapshot body = host.inspect().body();
+        TechniqueProgress progress = TechniqueState.read(body);
+        var updated = progress.toBuilder();
+        for (String id : Set.copyOf(techniqueIds)) {
+            latestKnown(progress, id)
+                    .filter(index -> practicable(progress.getKnown(index)))
+                    .filter(index -> TechniquePractice.experience(progress.getKnown(index)) < target)
+                    .ifPresent(index -> updated.setKnown(index,
+                            TechniquePractice.withExperience(progress.getKnown(index), target)));
+        }
+        commitPracticeLevel(host, body, progress, updated.build());
+    }
+
+    public void setPractice(UUID entityUuid, String techniqueId, int level) {
+        // 测试与调试：把已学最高版本的这一式定在该级门槛，可升可降。
+        long target = TechniquePractice.threshold(level);
+        TechniqueHost host = requireHost(entityUuid);
+        BodySnapshot body = host.inspect().body();
+        TechniqueProgress progress = TechniqueState.read(body);
+        int index = latestKnown(progress, techniqueId)
+                .orElseThrow(() -> TechniqueErrors.invalid("technique", "身体没有学会这一式"));
+        KnownTechnique known = TechniquePractice.withExperience(progress.getKnown(index), target);
+        commitPracticeLevel(host, body, progress, progress.toBuilder().setKnown(index, known).build());
+    }
+
+    private static Optional<Integer> latestKnown(TechniqueProgress progress, String techniqueId) {
+        // 同一式学过多个版本时取最高版本的学会记录。
+        int latest = -1;
+        for (int index = 0; index < progress.getKnownCount(); index++) {
+            var reference = progress.getKnown(index).getTechnique();
+            if (!reference.getId().equals(techniqueId)) {
+                continue;
+            }
+            if (latest < 0 || reference.getVersion() > progress.getKnown(latest).getTechnique().getVersion()) {
+                latest = index;
+            }
+        }
+        if (latest < 0) {
+            return Optional.empty();
+        }
+        return Optional.of(latest);
+    }
+
+    private boolean practicable(KnownTechnique known) {
+        // 只有攻击、守、纯步法三类开放练级；目录里已经没有这个版本的也不补。
+        return registry.find(known.getTechnique())
+                .map(TechniquePractice::kind)
+                .filter(kind -> kind != TechniquePractice.Kind.NONE)
+                .isPresent();
+    }
+
+    private void commitPracticeLevel(TechniqueHost host, BodySnapshot body, TechniqueProgress before,
+                                     TechniqueProgress after) {
+        // 等级没有变化时不写身体。
+        if (after.equals(before)) {
+            return;
+        }
+        BodyActivity activity = progressActivity(after);
+        String requestId = PRACTICE_LEVEL_PREFIX + UUID.randomUUID();
+        validateCommit(body, activity, host.submit(new TechniqueHost.Submission(requestId, body.revision(), activity)));
     }
 
     public void setEffectHandler(TechniqueEffectHandler handler) {
@@ -1852,7 +2005,7 @@ public final class TechniqueService {
     }
 
     private static KnownTechnique knownRecord(TechniqueReference reference, long learnedMillis) {
-        // 新学功法从零熟练度开始，来源和学会时刻随身体进度一同保存。
+        // 新学功法从零经验、一级起，来源和学会时刻随身体进度一同保存。
         Quantity proficiency = Quantity.newBuilder()
                 .setValue(0)
                 .setUnit(Unit.RATIO)
@@ -1862,6 +2015,7 @@ public final class TechniqueService {
                 .setProficiency(proficiency)
                 .setSource(LEARN_SOURCE)
                 .setLearnedMillis(learnedMillis)
+                .setExperience(0)
                 .build();
     }
 

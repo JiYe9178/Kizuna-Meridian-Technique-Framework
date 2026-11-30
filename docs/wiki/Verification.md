@@ -727,3 +727,20 @@ Human 的运行目录参数是 `-PhumanGametestRunDir`。
 代码形状自查：第 1、2 条（附行测试样本与 `TechniqueService.progressCommand` 每行一个 setter，内层消息先存局部变量）；
 第 4 条（`TechniqueScheduledInfusions` 的排定时刻只取一次）；第 7 条（附行上限、主属性门槛、测试数值都是具名常量）；
 第 8 条（取值检查都放在 `validate*` 方法里）；第 9 条（新方法都在 40 行内，行宽不超过 120）。
+
+## 逐式练招（2026-11-29）
+
+| 规则 | 用例 |
+|---|---|
+| 五级门槛与倍率；越界等级拒绝 | `TechniquePracticeTest.levelTableHasFiveTiersSharedByEveryone` |
+| 老档零熟练度为一级，非零按比例折一次；经验与熟练度一起写 | `TechniquePracticeTest.oldSaveMapsZeroToFirstLevelAndScalesNonZeroOnce` |
+| 只有攻击式、守式、纯步法能练；只钉不打和带增益的步不算 | `TechniquePracticeTest.onlyStrikesGuardsAndPureStepsCanLevel` |
+| 守式份额乘倍率、封顶八成、原值过八成不动、一级不改 | `TechniquePracticeTest.guardShareScalesWithLevelAndStopsAtEightyPercent` |
+| 步法返还按比例缩短做功，以所付为限 | `TechniquePracticeTest.stepRefundShortensNextStartWithinWhatItPays` |
+| 同场同对手五次，第六次零入账；隔一场重计；第二位对手照计 | `TechniquePracticeTest.boutAdmitsFiveUsesPerOpponentThenRestartsAfterTheGap` |
+| 事实只给对应类别的式，同对手只记一次 | `TechniquePracticeTest.factsOnlyCountForTheirOwnKindAndOncePerOpponent` |
+| 收势后到的闪避当场入账并留返还 | `TechniquePracticeTest.lateDodgeSettlesTheEndedStepAndLeavesRefundForTheNextOne` |
+| 五级起手的打击意图乘 1.22；打中收势后入账、挥空不入账 | `TechniquePracticeTest.masterStrikeCarriesLockedMultiplierAndHitIsBookedAtEnd` |
+
+真实世界里的剂量、守式减伤、闪避返还、零经验三种情形、老档、玩家与 NPC 同表，由 Story 的 `PracticeGameTest`、
+`XunxiGameTest` 五级用例和 `RivalDuelTest` 四组等级对照覆盖。

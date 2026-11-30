@@ -129,13 +129,14 @@ final class TechniqueSustained {
         }
     }
 
-    static SustainedCast freeze(TechniqueDefinition definition, double tempo) {
-        // 起手冻结参数，目录变化不改变已支付的施放。
-        Guard guard = definition.getEffectsList().stream()
+    static SustainedCast freeze(TechniqueDefinition definition, double tempo, double power) {
+        // 起手冻结参数，目录变化不改变已支付的施放；挡掉的份额按起手锁定的等级倍率放大。
+        Guard catalogGuard = definition.getEffectsList().stream()
                 .filter(TechniqueEffect::hasGuard)
                 .findFirst()
                 .orElseThrow()
                 .getGuard();
+        Guard guard = TechniquePractice.scaledGuard(catalogGuard, power);
         long recovery = TechniqueTempo.scale(definition.getPhases().getRecoveryMillis(), tempo);
         return SustainedCast.newBuilder()
                 .setRecoveryMillis(recovery)

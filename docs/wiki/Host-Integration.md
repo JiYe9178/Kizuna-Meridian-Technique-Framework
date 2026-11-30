@@ -274,7 +274,7 @@ Threatening 对这三种都停生物大脑，保留重力和击退。
 
 冷却从正常收势结束算；僵直打断、卸载、下线等提前终止从实际终止身体时刻算。
 起手先保存计划冷却结束时间，终止活动再原子改写；迟到的正常收势仍以原收势边界计算。
-所有费用起手一次付清，提前终止不退费，熟练度不改变数值。
+所有费用起手一次付清，提前终止不退费；练招等级不改费用，纯步法的闪避返还只从下一次起手少付，见下文「练招事实」。
 Framework 负责复核 `旧总量 = 新总量 + 释放`、余额、容量、功率、耐力和动作有效性。
 库只构造计划，不负责把默认释放账户再转入某个世界区域。
 `EVEN` 的每条经脉余额单独预检，任一不足就整笔拒绝；扣费后的不平衡由 Framework 的 `PassiveQiDiffusion` 自然回流，本库不再分配。
@@ -348,7 +348,8 @@ ID 补全取当前服务器目录中的书、卷、式身份，去重排序，�
 
 所有状态保存在 `addon_progress["meridian_technique:state"]` 的 `TechniqueProgress`：
 
-- `known`：精确功法版本、熟练度、可信来源与学会身体时刻；管理命令是当前学会入口。
+- `known`：精确功法版本、熟练度与累计经验、可信来源与学会身体时刻；管理命令是当前学会入口。
+- `practice_bouts`、`step_refund_joules`、`active_cast.practice`、`last_cast.practice`：逐式练招的本场计次、步法返还和起手锁定的倍率，见[数据契约](Contracts.md)。
 - `cooldowns`：功法 ID 到冷却结束身体毫秒；跨功法版本共用冷却。
 - `curve_ends`：功法 ID 到已提交修正最晚到期毫秒；提前终止也保留完整曲线。
 - `active_cast.pending_modifiers`：选择到时登记的已绑定曲线；起手只保存计划，登记和清除待办原子提交。
@@ -697,3 +698,20 @@ Framework 的 `handleActivity`；内容包只维护 `status_benefit.tissue`、�
 目录在起手末声明 `weapon_bind`，在有效段末声明带 `release_bound_arm` 的单体末击。两端分别登记状态，持续时间与有效段相同。中间的每个 `bound_arm_cut` 在目录指定的时刻以自己的倍率割同一条前臂，继承末击的伤害身份和护甲规则。一旦解除，余下小割失效。打击后紧跟的同刻 TARGET 声音和 `hit_particle_id` 在目标实际受伤处播放。
 
 `TechniqueWorldItems.inspect` 返回两手实物与当前受缚手位 `bound_hand`。持物选手和固定出手侧的拳掌预检共用该事实。传送越界、换剑、取消、死亡、卸载和驱散会释放双方；自然抽回才写入施放者身体的施放身份及时刻。后式可声明 `after_bind_release_millis`，使实际承接与时间轴提示都取真实抽回窗口和普通收势窗口的交集。
+
+## 练招事实
+
+经验只认服务端结算出来的事实。宿主不判断能不能入账，只在结算点把事实交回功法服务，裁定、去重和计次都在功法库：
+
+- **兵器打击**：`TechniqueWorldEffects` 对每个目标调过 `hurtServer` 后，受了伤报 `StrikeReport(HIT)`，没受伤而举盾挡着报 `BLOCKED`。
+  空挥不报。被守式整个接住、伤害为零时由伤害宿主另报。
+- **拳脚**：肢击执行器照旧按打中、盾挡报 `StrikeReport`；`reportStrike` 收到 `HIT`、`CAUGHT` 时自动转成练招事实。
+- **守式**：伤害宿主在受伤结算成功后，若这一击带剂量、由某次守式接住且守参数确有减免，
+  对守方那次施放报 `GUARD_PREVENTED`；这一击若在兵器打击作用域内（`TechniqueStrikeScope.current(source)`），
+  再对打出这一击的施放报 `STRIKE_CAUGHT`。人体宿主用 `HumanPracticeFacts` 订阅伤害附属的受伤观察，玩家和生人共用。
+- **步法**：实体宿主执行冲量之前调 `TechniqueDodges.stepped(actor, effect)`，只登记开放练级的纯步法，记下起点和服务器刻。
+  兵器执行器和肢击执行器每一击选完目标后调 `TechniqueDodges.resolve`：闪避者须是出击者的合法敌手，
+  起步不早于对方这次起手（按 `CastObserved` 记的起手刻）、在起步后两秒内，起点在这一击里、此刻已不在够得着的人里。
+  兵器单体击按视线射线穿不穿过他挪到起点的碰撞箱判断，扇区击按距离和角度。
+
+事实都经 `recordPractice` 排队，下一次服务 `tick()` 才写身体；宿主可以在受伤结算或打击执行中直接调用。

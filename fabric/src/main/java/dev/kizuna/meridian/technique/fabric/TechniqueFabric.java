@@ -7,6 +7,7 @@ import dev.kizuna.meridian.technique.fabric.world.TechniqueAimAssistNetworking;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueLeapNetworking;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueSounds;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueCastStatusSync;
+import dev.kizuna.meridian.technique.fabric.world.TechniqueDodges;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueHitFeel;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueInfusionStatuses;
 import dev.kizuna.meridian.technique.fabric.world.TechniqueBreathingStatuses;
@@ -160,6 +161,7 @@ public final class TechniqueFabric implements ModInitializer {
         TechniqueAimAssistNetworking.initialize();
         ServerLifecycleEvents.SERVER_STARTED.register(this::start);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> stop());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> TechniqueDodges.clear());
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
         ServerTickEvents.END_SERVER_TICK.register(TechniqueSplashDrops::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> disconnect(handler.player));
@@ -188,6 +190,7 @@ public final class TechniqueFabric implements ModInitializer {
                 event.known()));
         created.addCastListener(event -> CAST_OBSERVED.invoker()
                 .onCastObserved(event.entityUuid(), event.outcome()));
+        created.addCastListener(event -> TechniqueDodges.castObserved(server, event));
         created.addCastEndListener(event -> CAST_ENDED.invoker().onCastEnded(event));
         created.addCastEndListener(event -> reportFailure(server, event));
         created.addStaggerListener(TechniqueStaggers.listener(server));

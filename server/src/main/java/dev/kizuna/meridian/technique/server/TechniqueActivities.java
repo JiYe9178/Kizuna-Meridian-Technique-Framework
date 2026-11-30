@@ -75,11 +75,14 @@ final class TechniqueActivities {
         Accounts accounts = accounts(body, definition, slots, start.addonCostPayers());
         ActiveCast initialActive = activeCast(start);
         TechniqueScheduler.ModifierPlan modifierPlan = TechniqueScheduler.modifierPlan(definition, initialActive);
-        ActiveCast active = initialActive.toBuilder().addAllPendingModifiers(modifierPlan.pending()).build();
+        ActiveCast pending = initialActive.toBuilder().addAllPendingModifiers(modifierPlan.pending()).build();
         List<BodyMessages.CapabilityModifier> startingModifiers = modifierPlan.starting();
         List<BodyMessages.CapabilityModifier> modifiers = modifierPlan.all();
-        List<ActivityEffort> efforts = efforts(start, slots, modifiers);
+        List<ActivityEffort> nominal = efforts(start, slots, modifiers);
         TechniqueScheduledWork.validateStart(start, slots, modifiers);
+        StepStart step = stepStart(start, pending, nominal);
+        ActiveCast active = step.active();
+        List<ActivityEffort> efforts = step.efforts();
         TechniqueProgress progress = startedProgress(start, active, startingModifiers);
         Any payload = TechniqueState.pack(progress);
         Map<String, Any> addonProgress = addonProgress(start);
@@ -100,6 +103,24 @@ final class TechniqueActivities {
         // 预检使用 Framework 的纯计算器，失败抛异常；候选结果不写入任何存储。
         BodyActivityExecution.apply(body, activity, TechniqueHost.CALLER_ID);
         return activity;
+    }
+
+    private record StepStart(ActiveCast active, List<ActivityEffort> efforts) { }
+
+    private static StepStart stepStart(Start start, ActiveCast active, List<ActivityEffort> nominal) {
+        // 纯步法记下这一步的起手做功作返还基数；上次有效闪避留下的返还从这一步少付，以所付为限。
+        if (TechniquePractice.kind(start.definition()) != TechniquePractice.Kind.STEP) {
+            return new StepStart(active, nominal);
+        }
+        var practice = active.getPractice().toBuilder()
+                .setStepStartJoules(TechniquePractice.joules(nominal))
+                .build();
+        ActiveCast stepped = active.toBuilder().setPractice(practice).build();
+        if (!start.progress().hasStepRefundJoules()) {
+            return new StepStart(stepped, nominal);
+        }
+        List<ActivityEffort> refunded = TechniquePractice.refunded(nominal, start.progress().getStepRefundJoules());
+        return new StepStart(stepped, refunded);
     }
 
     private static Map<String, Any> addonProgress(Start start) {
@@ -135,7 +156,13 @@ final class TechniqueActivities {
             progress.putCooldowns(definition.getId(), cooldownEnd);
         }
         if (start.progress().hasActiveCast()) {
-            progress.setLastCast(TechniqueFollowUps.history(start.progress().getActiveCast(), CastPhase.FINISHED));
+            ActiveCast previous = start.progress().getActiveCast();
+            LastCast history = TechniqueFollowUps.history(previous, CastPhase.FINISHED);
+            long nowMillis = start.body().settledAt().elapsedMillis();
+            progress.setLastCast(settledHistory(progress, previous, history, nowMillis));
+        }
+        if (TechniquePractice.kind(definition) == TechniquePractice.Kind.STEP) {
+            progress.clearStepRefundJoules();
         }
         if (progress.getLastCast().getGuardContact()) {
             progress.getLastCastBuilder().clearGuardContact();
@@ -154,8 +181,8 @@ final class TechniqueActivities {
     static TechniqueProgress endedProgress(TechniqueProgress progress, long endedMillis, CastPhase ending) {
         // 提前终止从实际终止时刻计冷却；晚处理的正常收势仍从固定收势边界计时。
         ActiveCast active = progress.getActiveCast();
-        LastCast history = endedHistory(active, ending, endedMillis);
         var stopped = progress.toBuilder().clearActiveCast();
+        LastCast history = settledHistory(stopped, active, endedHistory(active, ending, endedMillis), endedMillis);
         boolean cancelledFollowUp = ending != CastPhase.FINISHED && active.hasConsumedBlockedAttack();
         if (ending == CastPhase.FINISHED || !cancelledFollowUp) {
             stopped.setLastCast(history);
@@ -172,6 +199,17 @@ final class TechniqueActivities {
             stopped.setBlockedAttack(active.getConsumedBlockedAttack());
         }
         return stopped.build();
+    }
+
+    private static LastCast settledHistory(TechniqueProgress.Builder progress, ActiveCast active, LastCast history,
+                                           long nowMillis) {
+        // 收势或被承接替下时入一次练招经验；记录随最近施放保留，迟到的闪避事实据此对照。
+        if (!active.hasPractice()) {
+            return history;
+        }
+        TechniqueReference technique = active.getRequest().getTechnique();
+        CastPractice settled = TechniquePractice.settle(progress, active.getPractice(), technique, nowMillis);
+        return history.toBuilder().setPractice(settled).build();
     }
 
     private static LastCast endedHistory(ActiveCast active, CastPhase ending, long endedMillis) {
@@ -218,6 +256,7 @@ final class TechniqueActivities {
         // 固定本次边界与原始请求，目录卸载、升级和重启都不改变收势行为。
         CastTiming timing = castTiming(start);
         ActiveCast.Builder active = activeBuilder(start, timing);
+        TechniquePractice.lock(start.definition(), start.progress()).ifPresent(active::setPractice);
         addOptionalCastRules(active, start);
         return active.build();
     }
@@ -291,7 +330,8 @@ final class TechniqueActivities {
         TechniqueDefinition definition = start.definition();
         Entry entry = start.selection().entry();
         if (TechniqueSustained.enabled(definition)) {
-            active.setSustained(TechniqueSustained.freeze(definition, active.getTempoMultiplier()));
+            double power = TechniquePractice.power(active);
+            active.setSustained(TechniqueSustained.freeze(definition, active.getTempoMultiplier(), power));
         }
         if (TechniqueLimbStrikes.usesLegs(definition)) {
             active.setLegRules(entry.legRules());

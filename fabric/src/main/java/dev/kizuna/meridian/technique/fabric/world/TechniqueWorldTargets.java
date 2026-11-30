@@ -74,13 +74,29 @@ public final class TechniqueWorldTargets {
 
     public static boolean inStrikeSector(LivingEntity actor, LivingEntity target, WeaponStrike strike,
                                          float facingYaw) {
+        return inStrikeSector(actor, target.position(), strike, facingYaw);
+    }
+
+    static boolean wouldStrike(LivingEntity actor, WeaponStrike strike, float facingYaw, LivingEntity target,
+                               Vec3 position) {
+        // 目标若还站在 position，这一击会不会打到他：单体看视线射线穿不穿过他挪过去的碰撞箱，扇区看距离和角度。
+        if (strike.getShape() != StrikeShape.SINGLE_TARGET) {
+            return inStrikeSector(actor, position, strike, facingYaw);
+        }
+        Vec3 start = actor.getEyePosition();
+        Vec3 end = start.add(actor.getViewVector(1).scale(strike.getDistance().getValue()));
+        var box = target.getBoundingBox().move(position.subtract(target.position())).inflate(TARGET_MARGIN);
+        return box.clip(start, end).isPresent();
+    }
+
+    private static boolean inStrikeSector(LivingEntity actor, Vec3 position, WeaponStrike strike, float facingYaw) {
         // 扇区只比较水平方向，纵向仍由最大距离约束。
         double reach = strike.getDistance().getValue();
-        if (actor.distanceToSqr(target) > reach * reach) {
+        if (actor.position().distanceToSqr(position) > reach * reach) {
             return false;
         }
         Vec3 facing = Vec3.directionFromRotation(0, facingYaw + (float) strike.getFacingOffset().getValue());
-        Vec3 delta = target.position().subtract(actor.position()).multiply(1, 0, 1);
+        Vec3 delta = position.subtract(actor.position()).multiply(1, 0, 1);
         if (delta.lengthSqr() == 0) {
             return true;
         }
